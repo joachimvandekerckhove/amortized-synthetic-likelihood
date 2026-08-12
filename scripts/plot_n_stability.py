@@ -23,7 +23,7 @@ from asl.figures import (
 )
 
 DDM_KEYS = ("50", "100", "300", "600_null", "1000")
-DW_KEYS = ("50", "100", "300", "600", "150_null")
+DW_KEYS = ("50", "100", "150_null", "300", "600")
 PANEL_WSPACE = 0.62
 
 
@@ -138,7 +138,7 @@ def panel_diagonal_ratios(
     ax.axhline(1.0, **IDENTITY_LINE_KW)
     ax.set_xticks(xs)
     ax.set_xticklabels(tick_labels(keys, summary["null_key"]))
-    ax.set_ylabel(r"$C_1$ ratio")
+    ax.set_ylabel(r"$C$ ratio")
     ax.set_title("Variance ratios")
 
 
