@@ -27,11 +27,16 @@ if str(ROOT) not in sys.path:
 from asl.data import load_target_transform
 from asl.figures import recovery_param_style
 from asl.onnxruntime_sdk import ensure_onnxruntime_lib_on_path
+from asl.cov_data import SEED_DEFAULT
 from asl.recovery import (
     N_CHAINS,
+    build_jags_model_string,
+    compute_chain_initial_values,
+    draw_from_prior,
     iqr_interval,
     resolve_recovery_settings,
     resolve_recovery_workers,
+    resolve_true_param_bounds,
     simulate_subject_observations,
 )
 from models.catalog import get_model
@@ -99,14 +104,6 @@ def uniform_prior_jags(bounds: tuple[tuple[float, float], ...]) -> str:
     )
 
 
-def build_asl_model_string(model, obs: dict) -> str:
-    priors = uniform_prior_jags(EZ_COMPARE_PRIOR_BOUNDS)
-    lines = ["model {", f"    {priors}"]
-    lines.extend(f"    {line}" for line in model.build_jags_likelihood(obs))
-    lines.append("}")
-    return "\n".join(lines)
-
-
 def build_ez_model_string() -> str:
     priors = uniform_prior_jags(EZ_COMPARE_PRIOR_BOUNDS)
     return f"""model {{
@@ -154,10 +151,13 @@ def method_converged(method_result: dict | None) -> bool:
 def fit_asl(model, obs: dict, settings: dict, subj_seed: int) -> dict | None:
     from py2jags import run_jags
 
-    model_string = build_asl_model_string(model, obs)
+    model_string = build_jags_model_string(model, obs)
     obs_raw = np.asarray(obs["obs"], dtype=np.float64)
-    data = {"obs": obs_raw.tolist(), "n_trials": settings["n_trials"]}
-    inits = compute_compare_inits(subj_seed)
+    data = {
+        "obs": obs_raw.tolist(),
+        model.sample_size_arg: settings["n_trials"],
+    }
+    inits = compute_chain_initial_values(model, subj_seed)
 
     try:
         result = run_jags(
@@ -279,27 +279,37 @@ def pack_method_results(
     return packed
 
 
-def aggregate_metrics(rows: list[dict]) -> dict:
-    correlations = {"asl": {}, "ez": {}}
-    coverage = {"asl": {}, "ez": {}}
-    sd_ratio_ez_over_asl = {}
-    for method_key in ("asl", "ez"):
-        for p in PARAM_NAMES:
-            t = np.array([row["true"][p] for row in rows])
-            m = np.array([row[method_key][p]["mean"] for row in rows])
-            lo = np.array([row[method_key][p]["pct2_5"] for row in rows])
-            hi = np.array([row[method_key][p]["pct97_5"] for row in rows])
-            correlations[method_key][p] = float(np.corrcoef(t, m)[0, 1])
-            coverage[method_key][p] = float(np.mean((t >= lo) & (t <= hi)))
-
+def aggregate_method_metrics(rows: list[dict], method_key: str) -> dict[str, dict[str, float]]:
+    correlations: dict[str, float] = {}
+    coverage: dict[str, float] = {}
     for p in PARAM_NAMES:
-        ez_sd = np.array([row["ez"][p]["sd"] for row in rows])
-        asl_sd = np.array([row["asl"][p]["sd"] for row in rows])
+        t = np.array([row["true"][p] for row in rows])
+        m = np.array([row[method_key][p]["mean"] for row in rows])
+        lo = np.array([row[method_key][p]["pct2_5"] for row in rows])
+        hi = np.array([row[method_key][p]["pct97_5"] for row in rows])
+        correlations[p] = float(np.corrcoef(t, m)[0, 1])
+        coverage[p] = float(np.mean((t >= lo) & (t <= hi)))
+    return {"correlations": correlations, "coverage_95": coverage}
+
+
+def aggregate_metrics(asl_rows: list[dict], both_rows: list[dict]) -> dict:
+    asl_metrics = aggregate_method_metrics(asl_rows, "asl")
+    ez_metrics = aggregate_method_metrics(both_rows, "ez")
+    sd_ratio_ez_over_asl = {}
+    for p in PARAM_NAMES:
+        ez_sd = np.array([row["ez"][p]["sd"] for row in both_rows])
+        asl_sd = np.array([row["asl"][p]["sd"] for row in both_rows])
         sd_ratio_ez_over_asl[p] = float(np.median(ez_sd / asl_sd))
 
     return {
-        "correlations": correlations,
-        "coverage_95": coverage,
+        "correlations": {
+            "asl": asl_metrics["correlations"],
+            "ez": ez_metrics["correlations"],
+        },
+        "coverage_95": {
+            "asl": asl_metrics["coverage_95"],
+            "ez": ez_metrics["coverage_95"],
+        },
         "median_sd_ratio_ez_over_asl": sd_ratio_ez_over_asl,
     }
 
@@ -315,21 +325,26 @@ def run_comparison(settings: dict) -> dict:
         raise FileNotFoundError(f"Missing transform: {transform_path}")
 
     load_target_transform(SLUG)
+    true_draw_bounds = resolve_true_param_bounds(model)
     max_workers = resolve_recovery_workers(settings["n_chains"])
     print(
         f"[ez_compare] START n_subjects={settings['n_subjects']} "
         f"trials={settings['n_trials']} iter={settings['n_iter']} "
         f"burnin={settings['n_burnin']} workers={max_workers} "
-        f"prior_bounds={EZ_COMPARE_PRIOR_BOUNDS}",
+        f"true_draw_bounds={true_draw_bounds} "
+        f"ez_prior_bounds={EZ_COMPARE_PRIOR_BOUNDS}",
+        flush=True,
+    )
+    print(
+        "[ez_compare] True-parameter RNG: SEED_DEFAULT + subj; "
+        "simulation seed: 1000 + subj (matches recovery)",
         flush=True,
     )
 
-    rng = np.random.default_rng(42)
     work_items = []
     for subj in range(settings["n_subjects"]):
-        true_params = np.empty(len(PARAM_NAMES))
-        for i, (lo, hi) in enumerate(EZ_COMPARE_PRIOR_BOUNDS):
-            true_params[i] = rng.uniform(lo, hi)
+        rng = np.random.default_rng(SEED_DEFAULT + subj)
+        true_params = draw_from_prior(model, rng, true_draw_bounds)
         subj_seed = 1000 + subj
         work_items.append((subj, true_params, subj_seed, settings))
 
@@ -356,20 +371,30 @@ def run_comparison(settings: dict) -> dict:
 
     results.sort(key=lambda r: r["subj"])
     valid_rows = [r for r in results if r.get("valid", False)]
+    asl_converged_rows = [r for r in valid_rows if r["asl_converged"]]
     converged_rows = [r for r in valid_rows if r["both_converged"]]
+    if len(asl_converged_rows) < 3:
+        raise RuntimeError(
+            f"Too few subjects with ASL converged "
+            f"({len(asl_converged_rows)}/{settings['n_subjects']})"
+        )
     if len(converged_rows) < 3:
         raise RuntimeError(
             f"Too few subjects with both methods converged "
             f"({len(converged_rows)}/{settings['n_subjects']})"
         )
-    agg = aggregate_metrics(converged_rows)
+    agg = aggregate_metrics(asl_converged_rows, converged_rows)
 
     report = {
         "n_subjects": settings["n_subjects"],
         "n_valid": len(valid_rows),
+        "n_converged_asl": len(asl_converged_rows),
         "n_converged_both": len(converged_rows),
         "n_dropped_rhat": len(valid_rows) - len(converged_rows),
-        "prior_bounds": {
+        "true_draw_bounds": {
+            name: [lo, hi] for name, (lo, hi) in zip(PARAM_NAMES, true_draw_bounds)
+        },
+        "ez_prior_bounds": {
             name: [lo, hi] for name, (lo, hi) in zip(PARAM_NAMES, EZ_COMPARE_PRIOR_BOUNDS)
         },
         "settings": settings,
@@ -504,8 +529,6 @@ def plot_figure(data: dict, output_path: Path) -> None:
     )
     asl = data["asl"]
     ez = data["ez"]
-    corr = data["correlations"]
-    cov = data["coverage_95"]
 
     for row, pname in enumerate(PARAM_ORDER):
         sty = recovery_param_style(pname)
@@ -513,6 +536,15 @@ def plot_figure(data: dict, output_path: Path) -> None:
         ez_mean = np.asarray(ez["mean"][pname])
         asl_sd = np.asarray(asl["sd"][pname])
         ez_sd = np.asarray(ez["sd"][pname])
+        true_vals = np.asarray(data["true"][pname])
+        asl_lo = np.asarray(asl["pct2_5"][pname])
+        asl_hi = np.asarray(asl["pct97_5"][pname])
+        ez_lo = np.asarray(ez["pct2_5"][pname])
+        ez_hi = np.asarray(ez["pct97_5"][pname])
+        corr_asl = float(np.corrcoef(true_vals, asl_mean)[0, 1])
+        corr_ez = float(np.corrcoef(true_vals, ez_mean)[0, 1])
+        cov_asl = float(np.mean((true_vals >= asl_lo) & (true_vals <= asl_hi)))
+        cov_ez = float(np.mean((true_vals >= ez_lo) & (true_vals <= ez_hi)))
         ax_mean = axes[row, 0]
         ax_sd = axes[row, 1]
         for ax in (ax_mean, ax_sd):
@@ -550,15 +582,15 @@ def plot_figure(data: dict, output_path: Path) -> None:
         ax_sd.set_xlabel("ASL SD")
         ax_sd.set_ylabel("EZ SD")
 
-        _inset_top_left(ax_mean, "EZ", f"$r$ = {corr['ez'][pname]:.4f}")
-        _inset_bottom_right(ax_mean, "ASL", f"$r$ = {corr['asl'][pname]:.4f}")
+        _inset_top_left(ax_mean, "EZ", f"$r$ = {corr_ez:.4f}")
+        _inset_bottom_right(ax_mean, "ASL", f"$r$ = {corr_asl:.4f}")
         _inset_top_left(
             ax_sd,
             "EZ",
-            f"Cov = {cov['ez'][pname]:.4f}",
+            f"Cov = {cov_ez:.4f}",
             highlight=pname == "a",
         )
-        _inset_bottom_right(ax_sd, "ASL", f"Cov = {cov['asl'][pname]:.4f}")
+        _inset_bottom_right(ax_sd, "ASL", f"Cov = {cov_asl:.4f}")
 
     fig.subplots_adjust(hspace=0.36, wspace=0.52, top=0.94, bottom=0.07)
     for row, pname in enumerate(PARAM_ORDER):
@@ -591,9 +623,24 @@ def main() -> None:
     with open(JSON_PATH, "w") as f:
         json.dump(report, f, indent=2)
     print(f"[ez_compare] Saved {JSON_PATH}", flush=True)
+    print(
+        f"  ASL converged: {report['n_converged_asl']}/{report['n_subjects']} "
+        f"(stats match SBC recovery); "
+        f"both converged: {report['n_converged_both']}/{report['n_subjects']} "
+        f"(figure scatter)",
+        flush=True,
+    )
     for method in ("asl", "ez"):
         print(f"  {method.upper()} correlations: {report['correlations'][method]}")
         print(f"  {method.upper()} coverage:     {report['coverage_95'][method]}")
+
+    recovery_summary = ROOT / "results" / SLUG / "recovery_summary.json"
+    if recovery_summary.exists():
+        with open(recovery_summary) as f:
+            sbc = json.load(f)
+        print("[ez_compare] SBC recovery reference:", flush=True)
+        print(f"  correlations: {sbc['correlations']}", flush=True)
+        print(f"  coverage:     {sbc['coverages_95ci']}", flush=True)
 
     plot_figure(report, PDF_PATH)
 
