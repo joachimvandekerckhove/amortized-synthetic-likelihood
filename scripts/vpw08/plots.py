@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -13,6 +14,7 @@ from matplotlib.lines import Line2D
 
 from asl.figures import COLUMN_WIDTH_IN, MPLSTYLE_PATH
 
+from mcmc import BF_EPS
 from paths import (
     COLLAPSE_JSON,
     DDM3_JSON,
@@ -183,39 +185,101 @@ def plot_ddm3_vs_ddm4() -> Path:
     return FIG_DDM4_STAR
 
 
-def plot_delta_kappa() -> Path:
-    if not COLLAPSE_JSON.exists():
-        raise FileNotFoundError(f"Missing {COLLAPSE_JSON}")
-    fit = json.loads(COLLAPSE_JSON.read_text())
-    posterior = fit["delta_kappa"]
-    mean = float(posterior["mean"])
-    lo = float(posterior["lo95"])
-    hi = float(posterior["hi95"])
-    sty = FAMILY_STYLE["lambda"]
-    fig, ax = plt.subplots(figsize=(3.4, 1.6))
-    ax.errorbar(
-        mean,
-        0,
-        xerr=[[mean - lo], [hi - mean]],
-        fmt=sty["marker"],
-        color=sty["color"],
-        ecolor=sty["color"],
-        capsize=2.5,
-        elinewidth=1.0,
-        markersize=5,
-        linestyle="none",
-    )
-    ax.axvline(0.0, color="#555555", lw=0.8, ls="--")
-    ax.set_xlabel(r"$\Delta\kappa$")
+# Illustration of the collapsing bound a(t) = A / (1 + exp(k (t - t0))) (left panel).
+BOUND_INITIAL_WIDTH = 1.4
+BOUND_ONSET_S = 0.25
+ILLUSTRATION_RATES = (
+    (0.0, "#8c8c8c", "-"),
+    (1.0, "#55a868", (0, (3.7, 1.6))),
+    (3.0, "#dd8452", (0, (1.0, 1.65))),
+)
+PATH_DRIFT = 0.8
+PATH_SEED = 10503
+PATH_STEP_S = 0.001
+TIME_AXIS_END_S = 2.4
+
+# Posterior histogram of delta_kappa (right panel).
+HIST_BIN_WIDTH = 0.025
+BAR_OUTSIDE_NULL = "#8c8c8c"
+BAR_INSIDE_NULL = "#c7c7c7"
+
+
+def collapse_bound(rate: float, time_s: np.ndarray) -> np.ndarray:
+    elapsed = np.maximum(time_s - BOUND_ONSET_S, 0.0)  # the bound is flat until onset
+    return BOUND_INITIAL_WIDTH / (1.0 + np.exp(rate * elapsed))
+
+
+def simulate_evidence_path(seed: int = PATH_SEED) -> tuple[np.ndarray, np.ndarray]:
+    """Evidence path that stays at zero until BOUND_ONSET_S, then diffuses with drift."""
+    rng = np.random.default_rng(seed)
+    n_steps = int(round((TIME_AXIS_END_S - BOUND_ONSET_S) / PATH_STEP_S))
+    increments = PATH_DRIFT * PATH_STEP_S + np.sqrt(PATH_STEP_S) * rng.standard_normal(n_steps)
+    time_s = np.concatenate([[0.0], BOUND_ONSET_S + PATH_STEP_S * np.arange(n_steps + 1)])
+    evidence = np.concatenate([[0.0, 0.0], np.cumsum(increments)])
+    return time_s, evidence
+
+
+def first_passage_index(rate: float, time_s: np.ndarray, evidence: np.ndarray) -> int | None:
+    crossed = np.flatnonzero(np.abs(evidence) >= collapse_bound(rate, time_s))
+    return int(crossed[0]) if crossed.size else None
+
+
+def _draw_bound_illustration(ax: plt.Axes) -> None:
+    time_s, evidence = simulate_evidence_path()
+    grid = np.linspace(0.0, TIME_AXIS_END_S, 400)
+    passages = [first_passage_index(rate, time_s, evidence) for rate, _, _ in ILLUSTRATION_RATES]
+    stop = max(i for i in passages if i is not None)
+    ax.plot(time_s[: stop + 1], evidence[: stop + 1], color="#c8c8c8", lw=0.55, zorder=1)
+    for (rate, color, dashes), passage in zip(ILLUSTRATION_RATES, passages):
+        for sign in (1.0, -1.0):
+            ax.plot(grid, sign * collapse_bound(rate, grid), color=color, ls=dashes, lw=1.0, zorder=2)
+        if passage is not None:
+            sign = np.sign(evidence[passage])
+            ax.plot(time_s[passage], sign * collapse_bound(rate, time_s[passage]), "o",
+                    color=color, ms=3.0, zorder=3)
+    half = BOUND_INITIAL_WIDTH / 2.0
+    ax.set_xlim(0.0, TIME_AXIS_END_S)
+    ax.set_ylim(-1.1 * half, 1.24 * half)
+    ax.set_xticks([0, 1, 2])
+    ax.set_yticks([-0.5, 0.0, 0.5])
+    ax.set_xlabel("Time")
+    ax.set_ylabel("Evidence")
+
+
+def _draw_delta_kappa_histogram(ax: plt.Axes, delta_draws: np.ndarray, epsilon: float) -> None:
+    low = np.floor(delta_draws.min() / HIST_BIN_WIDTH) * HIST_BIN_WIDTH
+    high = np.ceil(delta_draws.max() / HIST_BIN_WIDTH) * HIST_BIN_WIDTH
+    edges = np.round(np.arange(low, high + HIST_BIN_WIDTH / 2, HIST_BIN_WIDTH), 10)
+    counts, _ = np.histogram(delta_draws, bins=edges)
+    inside = (edges[:-1] >= -epsilon - 1e-9) & (edges[1:] <= epsilon + 1e-9)
+    ax.axvspan(-epsilon, epsilon, color="black", alpha=0.04, lw=0)
+    ax.bar(edges[:-1], counts, width=HIST_BIN_WIDTH, align="edge", edgecolor="white", lw=0.4,
+           color=np.where(inside, BAR_INSIDE_NULL, BAR_OUTSIDE_NULL))
+    ax.axvline(0.0, color="#555555", lw=0.8)
+    ax.set_xticks([-0.2, -0.1, 0.0, 0.1, 0.2])
+    ax.set_xticklabels(["\u22120.2", "", "0.0", "", "0.2"])  # +-0.1 are the shaded edges
     ax.set_yticks([])
-    span = hi - lo
-    pad = max(0.15 * span, 0.05)
-    ax.set_xlim(lo - pad, hi + pad)
-    ax.set_ylim(-0.5, 0.5)
+    ax.set_ylim(bottom=0.0)
+    ax.set_xlim(-0.27, 0.27)
+    ax.set_xlabel(r"$\Delta k$")
     ax.spines["left"].set_visible(False)
-    fig.tight_layout()
+
+
+def plot_delta_kappa() -> Path:
+    npz_path = COLLAPSE_JSON.with_suffix(".npz")
+    if not npz_path.exists():
+        raise FileNotFoundError(f"Missing {npz_path}")
+    delta_draws = np.load(npz_path)["delta_kappa"]
+    _apply_paper_style()
+    fig, (ax_bounds, ax_hist) = plt.subplots(1, 2, figsize=(3.2, 1.5), gridspec_kw={"wspace": 0.42, "width_ratios": (1.0, 1.3)})
+    _draw_bound_illustration(ax_bounds)
+    _draw_delta_kappa_histogram(ax_hist, delta_draws, BF_EPS)
+    for ax in (ax_bounds, ax_hist):
+        _style_axes(ax)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIG_DELTA_KAPPA, bbox_inches="tight")
+    fig.savefig(FIG_DELTA_KAPPA, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     return FIG_DELTA_KAPPA
 

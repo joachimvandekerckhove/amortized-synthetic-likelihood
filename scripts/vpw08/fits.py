@@ -8,12 +8,12 @@ from pathlib import Path
 
 import numpy as np
 from py2jags import run_jags
-from scipy.stats import norm
 
 from data import build_cells
 from jags_models import (
     DDM3_SLUG,
     DDM4_SLUG,
+    COLLAPSE_KAPPA_PRIOR_UPPER,
     COLLAPSE_SLUG,
     build_collapse_delta_kappa_model,
     build_ddm3_ezmatched_model,
@@ -35,8 +35,11 @@ from mcmc import (
     ensure_jags_runtime,
     get_param_samples,
     hierarchical_data,
+    interval_null_bayes_factor,
+    posterior_null_mass,
     summarize_gamma,
     summarize_param,
+    triangular_null_mass,
 )
 from paths import COLLAPSE_JSON, DDM3_JSON, DDM4_JSON, RESULTS_DIR
 from ppc import extract_obs_rep, summarize_ppc
@@ -275,12 +278,19 @@ def fit_ddm4() -> dict:
     return out
 
 
-def _bayes_factor_delta_zero(delta_draws: np.ndarray, epsilon: float = BF_EPS) -> float:
-    prior_null_mass = norm.cdf(epsilon) - norm.cdf(-epsilon)
-    post_null_mass = float(np.mean((delta_draws > -epsilon) & (delta_draws < epsilon)))
-    if post_null_mass <= 0:
-        return float("inf")
-    return prior_null_mass / post_null_mass
+def _delta_kappa_bayes_factor(delta_draws: np.ndarray, epsilon: float = BF_EPS) -> dict:
+    """BF01 for H0: |delta_kappa| < epsilon under independent U(0, U) priors on both rates."""
+    prior_mass = triangular_null_mass(epsilon, COLLAPSE_KAPPA_PRIOR_UPPER)
+    post_mass = posterior_null_mass(delta_draws, epsilon)
+    return {
+        "hypothesis": f"|delta_kappa| < {epsilon} versus |delta_kappa| >= {epsilon}",
+        "direction": "BF01 (values above 1 favor the null interval)",
+        "epsilon": epsilon,
+        "kappa_prior_upper": COLLAPSE_KAPPA_PRIOR_UPPER,
+        "prior_null_mass": prior_mass,
+        "posterior_null_mass": post_mass,
+        "bayes_factor_01": interval_null_bayes_factor(prior_mass, post_mass),
+    }
 
 
 def fit_collapse_delta_kappa() -> dict:
@@ -349,7 +359,7 @@ def fit_collapse_delta_kappa() -> dict:
         "kappa_change": summarize_param(result, "kappa_change"),
         "kappa_nochange": summarize_param(result, "kappa_nochange"),
         "delta_kappa": summarize_param(result, "delta_kappa"),
-        "bayes_factor_delta_kappa_zero": float(_bayes_factor_delta_zero(delta_draws)),
+        "bayes_factor_delta_kappa": _delta_kappa_bayes_factor(delta_draws),
         "nondt_pooled_mean": {
             "mean": float(np.mean(nondt_draws)),
             "sd": float(np.std(nondt_draws)),

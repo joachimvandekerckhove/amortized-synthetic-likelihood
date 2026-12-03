@@ -10,6 +10,10 @@ DDM3_N_SUMM = 3
 DDM4_N_SUMM = 5
 COLLAPSE_N_SUMM = 4
 
+# Upper bound of the uniform prior on each collapse rate (inside the 0-6 training range).
+# The Bayes factor for delta_kappa reads this constant, so the two cannot drift apart.
+COLLAPSE_KAPPA_PRIOR_UPPER = 5.0
+
 # Simple hierarchical calibration (appendix listing and simulate-and-recover).
 SIMPLE_HIER_DRIFT_TRUNC = (-2.0, 2.0)
 SIMPLE_HIER_BOUND_TRUNC = (0.50, 2.0)
@@ -152,8 +156,8 @@ def build_collapse_delta_kappa_model(*, include_ppc: bool = False) -> str:
     lines = [
         "model {",
         *_metaregression_lines(),
-        "    kappa_change ~ dunif(0, 5.0)",
-        "    kappa_nochange ~ dunif(0, 5.0)",
+        f"    kappa_change ~ dunif(0, {COLLAPSE_KAPPA_PRIOR_UPPER:.1f})",
+        f"    kappa_nochange ~ dunif(0, {COLLAPSE_KAPPA_PRIOR_UPPER:.1f})",
         "    delta_kappa <- kappa_nochange - kappa_change",
         "    for (cell in 1:K) {",
         "        bound[cell] ~ dgamma(2, 1) T(0.501, 1.999)",

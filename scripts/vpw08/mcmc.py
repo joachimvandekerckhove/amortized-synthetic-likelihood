@@ -91,12 +91,35 @@ def summarize_gamma(result) -> dict[str, dict]:
     return out
 
 
-def bayes_factor_null(gamma_draws: np.ndarray, epsilon: float = BF_EPS) -> float:
-    prior_null_mass = norm.cdf(epsilon) - norm.cdf(-epsilon)
-    post_null_mass = float(np.mean((gamma_draws > -epsilon) & (gamma_draws < epsilon)))
-    if post_null_mass <= 0:
+def interval_null_bayes_factor(prior_null_mass: float, posterior_null_mass: float) -> float:
+    """BF01 for H0: |theta| < epsilon against its complement (posterior odds / prior odds)."""
+    if not 0.0 < prior_null_mass < 1.0:
+        raise ValueError(f"prior_null_mass must lie in (0, 1); got {prior_null_mass}")
+    prior_odds = prior_null_mass / (1.0 - prior_null_mass)
+    if posterior_null_mass >= 1.0:
         return float("inf")
-    return prior_null_mass / post_null_mass
+    return (posterior_null_mass / (1.0 - posterior_null_mass)) / prior_odds
+
+
+def posterior_null_mass(draws: np.ndarray, epsilon: float = BF_EPS) -> float:
+    return float(np.mean(np.abs(draws) < epsilon))
+
+
+def normal_null_mass(epsilon: float = BF_EPS) -> float:
+    """Prior mass of (-epsilon, epsilon) under N(0, 1), the prior on each gamma coefficient."""
+    return float(norm.cdf(epsilon) - norm.cdf(-epsilon))
+
+
+def triangular_null_mass(epsilon: float, upper: float) -> float:
+    """Prior mass of (-epsilon, epsilon) for the difference of two independent U(0, upper) draws."""
+    ratio = epsilon / upper
+    return float(2.0 * ratio - ratio**2)
+
+
+def bayes_factor_null(gamma_draws: np.ndarray, epsilon: float = BF_EPS) -> float:
+    return interval_null_bayes_factor(
+        normal_null_mass(epsilon), posterior_null_mass(gamma_draws, epsilon)
+    )
 
 
 def bayes_factors_gamma(result) -> dict[str, float]:

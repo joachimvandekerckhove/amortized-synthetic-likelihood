@@ -13,10 +13,25 @@ sys.path.insert(0, str(VPW08_DIR))
 
 from data import build_cells, load_vpw08  # noqa: E402
 from jags_models import (  # noqa: E402
+    COLLAPSE_KAPPA_PRIOR_UPPER,
     build_collapse_delta_kappa_model,
     build_ddm3_ezmatched_model,
     build_ddm3_simple_metaregression_model,
     build_ddm4_model,
+)
+from mcmc import (  # noqa: E402
+    bayes_factor_null,
+    interval_null_bayes_factor,
+    normal_null_mass,
+    posterior_null_mass,
+    triangular_null_mass,
+)
+from plots import (  # noqa: E402
+    BOUND_INITIAL_WIDTH,
+    ILLUSTRATION_RATES,
+    collapse_bound,
+    first_passage_index,
+    simulate_evidence_path,
 )
 from simple_hierarchical_calibration import (  # noqa: E402
     DRIFT_LAMBDA_MIN,
@@ -109,3 +124,40 @@ def test_jags_models_use_sl_and_raw_obs():
         assert "obs[cell," in model
         assert "obs_std" not in model
         assert "obs_rep[cell," in model
+
+
+def test_triangular_null_mass_matches_monte_carlo():
+    rng = np.random.default_rng(1)
+    upper = COLLAPSE_KAPPA_PRIOR_UPPER
+    delta = rng.uniform(0, upper, 2_000_000) - rng.uniform(0, upper, 2_000_000)
+    mass = triangular_null_mass(0.1, upper)
+    assert mass == pytest.approx(0.0396, abs=1e-12)
+    assert mass == pytest.approx(posterior_null_mass(delta, 0.1), abs=5e-4)
+
+
+def test_collapse_model_uses_the_kappa_prior_constant():
+    model = build_collapse_delta_kappa_model()
+    assert f"kappa_change ~ dunif(0, {COLLAPSE_KAPPA_PRIOR_UPPER:.1f})" in model
+    assert f"kappa_nochange ~ dunif(0, {COLLAPSE_KAPPA_PRIOR_UPPER:.1f})" in model
+
+
+def test_interval_null_bayes_factor_is_posterior_odds_over_prior_odds():
+    assert interval_null_bayes_factor(0.04, 0.04) == pytest.approx(1.0)
+    assert interval_null_bayes_factor(0.0396, 0.8406) == pytest.approx(127.9, rel=2e-3)
+    assert interval_null_bayes_factor(0.5, 0.1) < 1.0
+    assert interval_null_bayes_factor(0.04, 1.0) == float("inf")
+
+
+def test_gamma_bayes_factor_uses_the_normal_prior_mass():
+    draws = np.random.default_rng(2).normal(0.0, 1.0, 200_000)
+    assert bayes_factor_null(draws, 0.1) == pytest.approx(1.0, abs=0.05)
+    assert normal_null_mass(0.1) == pytest.approx(0.0797, abs=1e-4)
+
+
+def test_bound_illustration_starts_at_half_width_and_path_exits_in_rate_order():
+    time_s, evidence = simulate_evidence_path()
+    for rate, _, _ in ILLUSTRATION_RATES:
+        assert collapse_bound(rate, np.array([0.0]))[0] == pytest.approx(BOUND_INITIAL_WIDTH / 2)
+    passages = [first_passage_index(rate, time_s, evidence) for rate, _, _ in ILLUSTRATION_RATES]
+    assert None not in passages
+    assert passages[2] < passages[1] < passages[0]
