@@ -152,12 +152,12 @@ def build_collapse_delta_kappa_model(*, include_ppc: bool = False) -> str:
     lines = [
         "model {",
         *_metaregression_lines(),
-        "    kappa_change ~ dunif(0, 8.0)",
-        "    kappa_nochange ~ dunif(0, 8.0)",
+        "    kappa_change ~ dunif(0, 5.0)",
+        "    kappa_nochange ~ dunif(0, 5.0)",
         "    delta_kappa <- kappa_nochange - kappa_change",
         "    for (cell in 1:K) {",
         "        bound[cell] ~ dgamma(2, 1) T(0.501, 1.999)",
-        "        nondt[cell] ~ dexp(1) T(0.051, 0.449)",
+        "        nondt[cell] ~ dexp(1) T(0.151, 0.449)",
         "        drift[cell] ~ dnorm(drift_pred[cond[cell]], drift_lambda) T(-1.499, 1.499)",
         "        kappa[cell] <- A[cond[cell]] * kappa_change + (1 - A[cond[cell]]) * kappa_nochange",
     ]

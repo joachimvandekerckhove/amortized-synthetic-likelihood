@@ -87,7 +87,7 @@ def _chain_inits_collapse(k_cells: int, seed: int = SEED) -> list[dict]:
             {
                 "drift": _r_vector(np.clip(rng.normal(0, 1, size=k_cells), -1.4, 1.4)),
                 "bound": _r_vector(rng.uniform(0.8, 1.5, size=k_cells)),
-                "nondt": _r_vector(rng.uniform(0.10, 0.35, size=k_cells)),
+                "nondt": _r_vector(rng.uniform(0.18, 0.35, size=k_cells)),
                 "kappa_change": float(rng.uniform(0.5, 2.5)),
                 "kappa_nochange": float(rng.uniform(0.5, 2.5)),
             }
@@ -379,6 +379,11 @@ def fit_collapse_delta_kappa() -> dict:
         cond=cells["cond"],
         n_trials=cells["n_trials"],
         summary_names=np.array(summary_names),
+        delta_kappa=delta_draws,
+        kappa_change=get_param_samples(result, "kappa_change"),
+        kappa_nochange=get_param_samples(result, "kappa_nochange"),
+        nondt_draws=nondt_draws,
+        bound_draws=bound_draws,
     )
     print(
         f"[vpw08:collapse] done runtime={runtime_s:.0f}s "
