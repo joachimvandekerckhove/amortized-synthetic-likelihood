@@ -11,6 +11,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
+from asl.figures import COLUMN_WIDTH_IN, MPLSTYLE_PATH
+
 from paths import (
     COLLAPSE_JSON,
     DDM3_JSON,
@@ -24,6 +26,10 @@ from paths import (
 
 COLORS = ("#0072B2", "#D55E00", "#009E73")
 MARKERS = ("o", "s", "^")
+
+# main.tex includes each star at width=0.48\\columnwidth; match that print size.
+STAR_PANEL_WIDTH_IN = COLUMN_WIDTH_IN * 0.48
+STAR_PAD_INCHES = 0.02
 
 FAMILY_STYLE = {
     "mu": {"color": COLORS[2], "marker": MARKERS[2]},
@@ -55,13 +61,26 @@ def _precision_to_sd(mean: float, lo: float, hi: float) -> tuple[float, float, f
     return mean**-0.5, hi**-0.5, lo**-0.5
 
 
+def _apply_paper_style() -> None:
+    plt.style.use(MPLSTYLE_PATH)
+
+
+def _style_axes(ax: plt.Axes) -> None:
+    ax.tick_params(direction="out", length=2.5, width=0.8)
+    for spine in ax.spines.values():
+        spine.set_linewidth(0.8)
+
+
 def plot_star_comparison(
     rows: list[tuple[float, float, float, float, float, float, str]],
     xlabel: str,
     ylabel: str,
     output_path: Path,
 ) -> None:
-    fig, ax = plt.subplots(figsize=(3.4, 3.4))
+    _apply_paper_style()
+    side = STAR_PANEL_WIDTH_IN
+    fig, ax = plt.subplots(figsize=(side, side))
+    _style_axes(ax)
     values = [v for row in rows for v in row[:6]]
     lo, hi = min(values), max(values)
     pad = 0.06 * (hi - lo) if hi > lo else 0.1
@@ -107,15 +126,18 @@ def plot_star_comparison(
     ]
     ax.legend(
         legend_handles,
-        [r"$\mu$", r"$\lambda$", r"$\gamma_j$"],
+        [r"$\mu$", r"$\lambda_v$", r"$\gamma_j$"],
         loc="upper left",
         frameon=False,
         handlelength=1.2,
-        fontsize=8,
     )
-    fig.tight_layout(pad=0.4)
+    fig.subplots_adjust(left=0.18, bottom=0.14, right=0.97, top=0.97)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, bbox_inches="tight")
+    fig.savefig(
+        output_path,
+        bbox_inches="tight",
+        pad_inches=STAR_PAD_INCHES,
+    )
     plt.close(fig)
 
 
