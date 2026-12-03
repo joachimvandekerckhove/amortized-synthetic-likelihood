@@ -8,9 +8,20 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from asl.figures import canonical_recovery_sort_indices, plot_recovery_diagnostics
+from asl.figures import (
+    canonical_recovery_sort_indices,
+    identity_axis_ticks,
+    plot_recovery_diagnostics,
+)
 from asl.recovery import write_recovery_subjects
 from asl.spec import Model
+
+
+def test_identity_axis_ticks_within_range():
+    ticks = identity_axis_ticks(0.0, 1.0)
+    assert ticks.size >= 2
+    assert ticks.min() >= 0.0
+    assert ticks.max() <= 1.0
 
 
 def test_canonical_recovery_sort_indices_ddm4_order():
@@ -117,6 +128,6 @@ def test_plot_recovery_diagnostics_dw_canonical_scale(tmp_path):
         ci_lo,
         ci_hi,
         out,
-        param_names=("epsilon", "mu"),
+        param_names=("epsilon", "omega"),
     )
     assert out.exists()

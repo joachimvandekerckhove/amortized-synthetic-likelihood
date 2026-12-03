@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from asl.data import load_target_transform
-from asl.figures import recovery_param_style
+from asl.figures import configure_identity_recovery_axes, recovery_param_style
 from asl.onnxruntime_sdk import ensure_onnxruntime_lib_on_path
 from asl.cov_data import SEED_DEFAULT
 from asl.recovery import (
@@ -92,7 +92,6 @@ EZ_COMPARE_PRIOR_BOUNDS: tuple[tuple[float, float], ...] = tuple(
 COLUMN_WIDTH_IN = 3.45
 SCATTER_SIZE = 10
 ACCENT_COLOR = "#c0392b"
-IDENTITY_LINE_KW = {"color": "#222222", "linewidth": 0.7, "alpha": 0.55}
 INSET_TITLE_SIZE = 6
 INSET_STAT_SIZE = 5.5
 INSET_TITLE_CONTENT_GAP_PT = 2
@@ -451,10 +450,6 @@ def _axis_limits(*arrays: np.ndarray) -> tuple[float, float]:
     return lo - pad, hi + pad
 
 
-def _identity_line(ax: plt.Axes, lo: float, hi: float) -> None:
-    ax.plot([lo, hi], [lo, hi], **IDENTITY_LINE_KW)
-
-
 def _inset_top_left(
     ax: plt.Axes, title: str, stat_text: str, highlight: bool = False
 ) -> None:
@@ -559,10 +554,7 @@ def plot_figure(data: dict, output_path: Path) -> None:
             rasterized=True,
         )
         lo, hi = _axis_limits(asl_mean, ez_mean)
-        _identity_line(ax_mean, lo, hi)
-        ax_mean.set_xlim(lo, hi)
-        ax_mean.set_ylim(lo, hi)
-        ax_mean.set_aspect("equal", adjustable="box")
+        configure_identity_recovery_axes(ax_mean, lo, hi)
         ax_mean.set_xlabel("ASL mean")
         ax_mean.set_ylabel("EZ mean")
 
@@ -575,10 +567,7 @@ def plot_figure(data: dict, output_path: Path) -> None:
             rasterized=True,
         )
         lo, hi = _axis_limits(asl_sd, ez_sd)
-        _identity_line(ax_sd, lo, hi)
-        ax_sd.set_xlim(lo, hi)
-        ax_sd.set_ylim(lo, hi)
-        ax_sd.set_aspect("equal", adjustable="box")
+        configure_identity_recovery_axes(ax_sd, lo, hi)
         ax_sd.set_xlabel("ASL SD")
         ax_sd.set_ylabel("EZ SD")
 

@@ -8,6 +8,7 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import MaxNLocator
 
 from asl.spec import Model
 
@@ -47,9 +48,9 @@ RECOVERY_PARAM_LABELS: dict[str, str] = {
     "w": r"$w$",
     "k": r"$k$",
     "logit_epsilon": r"$\mathrm{logit}(\epsilon)$",
-    "logit_mu": r"$\mathrm{logit}(\mu)$",
+    "logit_omega": r"$\mathrm{logit}(\omega)$",
     "epsilon": r"$\epsilon$",
-    "mu": r"$\mu$",
+    "omega": r"$\omega$",
 }
 RECOVERY_PARAM_SORT_ORDER: tuple[str, ...] = ("v", "a", "t0", "w", "k")
 
@@ -114,6 +115,27 @@ def _style_axes(ax: plt.Axes) -> None:
 
 def _identity_line(ax: plt.Axes, lo: float, hi: float) -> None:
     ax.plot([lo, hi], [lo, hi], **IDENTITY_LINE_KW)
+
+
+def identity_axis_ticks(lo: float, hi: float, *, nbins: int = 4) -> np.ndarray:
+    """Tick locations shared by x and y on recovery identity panels."""
+    locator = MaxNLocator(nbins=nbins, min_n_ticks=2)
+    ticks = locator.tick_values(lo, hi)
+    ticks = ticks[(ticks >= lo) & (ticks <= hi)]
+    if ticks.size < 2:
+        ticks = np.linspace(lo, hi, num=3)
+    return ticks
+
+
+def configure_identity_recovery_axes(ax: plt.Axes, lo: float, hi: float) -> None:
+    """Equal limits, aspect, and matching tick marks for true vs posterior panels."""
+    _identity_line(ax, lo, hi)
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ticks = identity_axis_ticks(lo, hi)
+    ax.set_xticks(ticks)
+    ax.set_yticks(ticks)
+    ax.set_aspect("equal", adjustable="box")
 
 
 def _save_figure(fig: plt.Figure, path: Path) -> None:
@@ -189,10 +211,7 @@ def plot_recovery_diagnostics(
         pad = 0.05 * (hi - lo + 1e-9)
         lo -= pad
         hi += pad
-        _identity_line(ax, lo, hi)
-        ax.set_xlim(lo, hi)
-        ax.set_ylim(lo, hi)
-        ax.set_aspect("equal", adjustable="box")
+        configure_identity_recovery_axes(ax, lo, hi)
         ax.set_xlabel(f"True {labels[i]}")
         ax.set_ylabel(f"Posterior mean {labels[i]}")
         r = float(np.corrcoef(x, y)[0, 1])
