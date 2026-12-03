@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,6 +14,11 @@ EZ_JSON = RESULTS_DIR / "ez_fit.json"
 DDM3_JSON = RESULTS_DIR / "ddm3_ezmatched_fit.json"
 DDM4_JSON = RESULTS_DIR / "ddm4_fit.json"
 COLLAPSE_JSON = RESULTS_DIR / "collapse_delta_kappa_fit.json"
+_CALIB_JSON = os.environ.get("ASL_SIMPLE_HIER_CALIB_JSON")
+SIMPLE_HIER_CALIB_JSON = (
+    Path(_CALIB_JSON) if _CALIB_JSON else RESULTS_DIR / "ddm3_simple_hierarchical_calibration.json"
+)
+FIG_SIMPLE_HIER_CALIB = FIGURES_DIR / "ddm3_simple_hierarchical_calibration.pdf"
 
 FIG_EZ_STAR = FIGURES_DIR / "ez_vs_ddm3_star.pdf"
 FIG_DDM4_STAR = FIGURES_DIR / "ddm3_vs_ddm4_star.pdf"

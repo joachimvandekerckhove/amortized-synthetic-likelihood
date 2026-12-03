@@ -10,6 +10,16 @@ DDM3_N_SUMM = 3
 DDM4_N_SUMM = 5
 COLLAPSE_N_SUMM = 4
 
+# Simple hierarchical calibration (appendix listing and simulate-and-recover).
+SIMPLE_HIER_DRIFT_TRUNC = (-2.0, 2.0)
+SIMPLE_HIER_BOUND_TRUNC = (0.50, 2.0)
+SIMPLE_HIER_NONDT_TRUNC = (0.150, 0.450)
+
+
+def _dnorm_sd(mu: float, sd: float) -> str:
+    """JAGS dnorm(mu, tau) with tau = 1/sd^2 (second argument is precision, not SD)."""
+    return f"dnorm({mu:g}, pow({sd:g}, -2))"
+
 
 def _metaregression_lines() -> list[str]:
     return [
@@ -41,6 +51,53 @@ def _sl_block(
             f"        obs_rep[cell,1:{n_summ}] ~ {slug}_sl({param_args}, {n_trials_expr})"
         )
     return lines
+
+
+def build_ddm3_simple_metaregression_model(*, include_ppc: bool = False) -> str:
+    """DDM3 hierarchy with continuous drift and binary boundary predictors."""
+    lines = [
+        "model {",
+        f"    delta_0 ~ {_dnorm_sd(0.0, 0.45)}",
+        f"    delta_1 ~ {_dnorm_sd(0.0, 0.45)}",
+        f"    alpha_0 ~ {_dnorm_sd(1.5, 0.35)}",
+        f"    alpha_1 ~ {_dnorm_sd(0.0, 0.35)}",
+        f"    tau_0 ~ {_dnorm_sd(0.35, 0.08)}",
+        "    drift_lambda ~ dgamma(2, 1) T(1, )",
+        "    for (cell in 1:K) {",
+        "        drift_pred[cell] <- delta_0 + delta_1 * x_drift[cell]",
+        "        bound_mean[cell] <- alpha_0 + alpha_1 * x_bound[cell]",
+        f"        bound[cell] ~ dnorm(bound_mean[cell], bound_cell_tau) "
+        f"T({SIMPLE_HIER_BOUND_TRUNC[0]:g}, {SIMPLE_HIER_BOUND_TRUNC[1]:g})",
+        f"        nondt[cell] ~ dnorm(tau_0, nondt_cell_tau) "
+        f"T({SIMPLE_HIER_NONDT_TRUNC[0]:g}, {SIMPLE_HIER_NONDT_TRUNC[1]:g})",
+        f"        drift[cell] ~ dnorm(drift_pred[cell], drift_lambda) "
+        f"T({SIMPLE_HIER_DRIFT_TRUNC[0]:g}, {SIMPLE_HIER_DRIFT_TRUNC[1]:g})",
+    ]
+    lines.extend(
+        _sl_block(
+            DDM3_SLUG,
+            DDM3_N_SUMM,
+            "drift[cell], bound[cell], nondt[cell]",
+            "n_trials[cell]",
+            include_ppc=include_ppc,
+        )
+    )
+    lines.extend(["    }", "}"])
+    return "\n".join(lines)
+
+
+def monitor_ddm3_simple_metaregression(*, include_ppc: bool = False) -> list[str]:
+    names = [
+        "delta_0",
+        "delta_1",
+        "alpha_0",
+        "alpha_1",
+        "tau_0",
+        "drift_lambda",
+    ]
+    if include_ppc:
+        return names
+    return names
 
 
 def build_ddm3_ezmatched_model(*, include_ppc: bool = False) -> str:

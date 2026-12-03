@@ -272,6 +272,19 @@ Expected recovery (MCMC is stochastic; expect small differences across machines)
 Recovery infers logit-scale parameters and reports coverage on canonical
 epsilon and omega after the logistic sigmoid map.
 
+### 4.5 Hierarchical applications (`vpw08`)
+
+`make vpw08` fits the shape-perception hierarchical models (EZ reference, `ddm3`,
+`ddm4`, collapsing-bound delta-kappa) with the trained emulators. The
+hierarchical metaregression calibration study is a separate opt-in run:
+
+```bash
+export LD_LIBRARY_PATH=$PWD/tmp/ddm3.jnnx_build:${LD_LIBRARY_PATH:-}
+ASL_SIMPLE_HIER_N_CELLS=150 python scripts/vpw08/simple_hierarchical_calibration.py
+```
+
+See `scripts/vpw08/README.md` for settings and outputs.
+
 ## 5. Coverage gates
 
 Training-data generation applies a **parameter MI gate** (unless disabled via

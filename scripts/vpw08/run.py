@@ -32,6 +32,7 @@ STEPS = (
     "fit-ddm3-ezmatched",
     "fit-ddm4",
     "fit-collapse-delta-kappa",
+    "simple-hierarchical-calibration",
     "fit-all",
     "figures",
     "all",
@@ -152,6 +153,12 @@ def fit_all() -> None:
         fn()
 
 
+def simple_hierarchical_calibration() -> None:
+    from simple_hierarchical_calibration import main as calib_main
+
+    calib_main()
+
+
 def figures() -> None:
     plot_all()
 
@@ -174,6 +181,7 @@ def main() -> None:
         "fit-ddm3-ezmatched": fit_ddm3_step,
         "fit-ddm4": fit_ddm4_step,
         "fit-collapse-delta-kappa": fit_collapse_step,
+        "simple-hierarchical-calibration": simple_hierarchical_calibration,
         "fit-all": fit_all,
         "figures": figures,
         "all": all_steps,
