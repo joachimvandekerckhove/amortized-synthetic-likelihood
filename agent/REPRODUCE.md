@@ -191,9 +191,9 @@ Rules:
 | `dw` | DeepWide_32x6 | yes (`data/dw/`) |
 
 **`dw` parameterization (logit inference).** Training draws use the logit
-images of `epsilon ~ Unif(0.125, 0.375)` and `mu ~ Unif(0.075, 0.425)`.
+images of `epsilon ~ Unif(0.125, 0.375)` and `omega ~ Unif(0.075, 0.425)`.
 JAGS priors and recovery true values use the logit images of
-`epsilon ~ Unif(0.15, 0.35)` and `mu ~ Unif(0.1, 0.4)`. Recovery results are
+`epsilon ~ Unif(0.15, 0.35)` and `omega ~ Unif(0.1, 0.4)`. Recovery results are
 reported on the canonical scale. See `models/social/dw_bounds.py` and
 `configs/dw.toml` (R=1000 replicates per parameter draw). To regenerate DW
 training data, run `make -C scripts/dw regenerate-data`.
@@ -262,7 +262,7 @@ Reference values (approximate; small differences on CPU are fine):
 | `ddm3` | 0.99992 |
 | `ddm4` | similar |
 | `ddmcollapsesig` | 0.99969 |
-| `dw` | 0.997 |
+| `dw` | 0.999 |
 
 ### Recovery (`results/MODEL/recovery_summary.json`, `results/MODEL/recovery_subjects.json`)
 
@@ -307,8 +307,8 @@ comparable, not identical):
 
 | Parameter | Correlation | Coverage |
 |---|---|---|
-| epsilon | 0.987 | 0.956 |
-| mu | 0.968 | 0.950 |
+| epsilon | 0.986 | 0.952 |
+| omega | 0.968 | 0.952 |
 
 ### Diagnostic plot
 
@@ -325,7 +325,7 @@ make -C scripts/MODEL evaluate-n-stability
 ```
 
 The DDM models use trial count `N`. DW uses the number of agents and evaluates
-a fixed profile of canonical `(epsilon, mu)` pairs. Outputs land in
+a fixed profile of canonical `(epsilon, omega)` pairs. Outputs land in
 `results/MODEL/n_stability_summary.json`, `n_stability_table.tex`, and
 `n_stability_plot_data.npz`. Use `--quick` for a smoke run:
 

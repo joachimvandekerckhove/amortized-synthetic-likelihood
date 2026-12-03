@@ -12,7 +12,7 @@ PRIOR_EPSILON_BOUNDS = (0.15, 0.35)
 PRIOR_MU_BOUNDS = (0.1, 0.4)
 DW_PRIOR_BOUNDS = (PRIOR_EPSILON_BOUNDS, PRIOR_MU_BOUNDS)
 
-CANONICAL_PARAM_NAMES = ("epsilon", "mu")
+CANONICAL_PARAM_NAMES = ("epsilon", "omega")
 
 
 def logit_interval(lo: float, hi: float) -> tuple[float, float]:
@@ -35,5 +35,5 @@ def uniform_prior(name: str, lo: float, hi: float) -> str:
 
 DW_RECOVERY_PRIORS = {
     "logit_epsilon": uniform_prior("logit_epsilon", *LOGIT_PRIOR_EPSILON_BOUNDS),
-    "logit_mu": uniform_prior("logit_mu", *LOGIT_PRIOR_MU_BOUNDS),
+    "logit_omega": uniform_prior("logit_omega", *LOGIT_PRIOR_MU_BOUNDS),
 }

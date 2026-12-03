@@ -18,7 +18,6 @@ from models.social.dw import (
     TRAINING_MU_BOUNDS,
     DW_STUDY_CANONICAL_THETAS,
     _mean_pairwise_distance,
-    _mean_pairwise_sq_distance,
     _run_interactions,
     _simulate_opinion_waves,
     _summaries_from_waves,
@@ -76,10 +75,7 @@ class TestPairwiseSummaries:
     def test_pairwise_distance_bounds(self):
         opinions = np.array([0.0, 0.5, 1.0])
         distance = _mean_pairwise_distance(opinions)
-        sq_distance = _mean_pairwise_sq_distance(opinions)
         assert 0.0 < distance < 1.0
-        assert 0.0 < sq_distance < 1.0
-        assert sq_distance >= distance**2
 
     def test_pairwise_summaries_are_deterministic(self):
         opinions = np.linspace(0.1, 0.9, 12)
@@ -163,7 +159,7 @@ class TestSimulator:
         )
         assert np.all(np.isfinite(low_mu))
         assert np.all(np.isfinite(high_mu))
-        assert high_mu[5] > low_mu[5]
+        assert high_mu[4] > low_mu[4]
 
     def test_mu_affects_temporal_summaries(self):
         low_mu = _summaries_from_waves(
@@ -225,16 +221,15 @@ class TestModelSpec:
     def test_parameter_layout(self):
         assert DW.param_names == PARAM_NAMES
         assert DW.summary_names == SUMMARY_NAMES
-        assert DW.n_outputs == 27
+        assert DW.n_outputs == 20
         assert DW.supports_recovery()
         assert DW.slug == "dw"
         assert DW.default_architecture == "DeepWide_32x6"
         assert DW.param_bounds == (LOGIT_TRAINING_EPSILON_BOUNDS, LOGIT_TRAINING_MU_BOUNDS)
         assert DW.prior_bounds == (LOGIT_PRIOR_EPSILON_BOUNDS, LOGIT_PRIOR_MU_BOUNDS)
-        assert DW.report_param_names == ("epsilon", "mu")
+        assert DW.report_param_names == ("epsilon", "omega")
         assert DW.sample_size_arg == "n_agents"
         assert DW.summary_transforms == (
-            "log1p",
             "log1p",
             "log1p",
             "log1p",
@@ -245,7 +240,7 @@ class TestModelSpec:
     def test_jags_likelihood_uses_n_agents(self):
         lines = DW.build_jags_likelihood({})
         assert lines == [
-            "obs[1:6] ~ dw_sl(logit_epsilon, logit_mu, n_agents)"
+            "obs[1:5] ~ dw_sl(logit_epsilon, logit_omega, n_agents)"
         ]
 
     def test_draw_cov_parameters_within_training_bounds(self):
@@ -261,8 +256,8 @@ class TestModelSpec:
     def test_recovery_priors_match_logit_inference_bounds(self):
         assert f"{LOGIT_PRIOR_EPSILON_BOUNDS[0]:g}" in DW.recovery_priors["logit_epsilon"]
         assert f"{LOGIT_PRIOR_EPSILON_BOUNDS[1]:g}" in DW.recovery_priors["logit_epsilon"]
-        assert f"{LOGIT_PRIOR_MU_BOUNDS[0]:g}" in DW.recovery_priors["logit_mu"]
-        assert f"{LOGIT_PRIOR_MU_BOUNDS[1]:g}" in DW.recovery_priors["logit_mu"]
+        assert f"{LOGIT_PRIOR_MU_BOUNDS[0]:g}" in DW.recovery_priors["logit_omega"]
+        assert f"{LOGIT_PRIOR_MU_BOUNDS[1]:g}" in DW.recovery_priors["logit_omega"]
 
     def test_report_params_fn_is_sigmoid(self):
         mapped = DW.report_params_fn(np.array([[0.0, 0.0]]))

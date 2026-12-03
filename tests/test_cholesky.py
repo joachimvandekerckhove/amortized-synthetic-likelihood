@@ -106,10 +106,10 @@ class TestJagsHelpers:
 
     def test_build_sl_likelihood_line_n_agents(self):
         lines = build_sl_likelihood_line(
-            "dw", ("logit_epsilon", "logit_mu"), 6, n_trials_name="n_agents"
+            "dw", ("logit_epsilon", "logit_omega"), 5, n_trials_name="n_agents"
         )
         assert lines == [
-            "obs[1:6] ~ dw_sl(logit_epsilon, logit_mu, n_agents)"
+            "obs[1:5] ~ dw_sl(logit_epsilon, logit_omega, n_agents)"
         ]
 
     def test_emulator_output_names(self):

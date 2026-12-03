@@ -10,7 +10,7 @@ Bayesian graphical models*. Four core models are covered, plus an optional
 | `ddm4` | v, a, t0, w | rt\_mean/var (corr + err), err\_rate | DeepWide\_32x6 | 25,000 |
 | `ddm4a` | v, a, t0, w | DDM4 summaries + pooled rt\_q10 | DeepWide\_32x6 | 50,000 |
 | `ddmcollapsesig` | a0, v, k, t0 | acc, rt\_q10, var\_t1, var\_t3\_minus\_t1 | DeepWide\_32x6 | 25,000 |
-| `dw` | epsilon, mu | 6 opinion-dynamics summaries | DeepWide\_32x6 | 20,000 |
+| `dw` | epsilon, omega | pairwise distance, opinion shift, late variance, variance change, large-move rate | DeepWide\_32x6 | 20,000 |
 
 The `ddmcollapsesig` model has a sigmoid collapsing boundary
 `a(t) = a0 / (1 + exp(k t))`. The collapse rate k has no known forward
@@ -20,10 +20,10 @@ natural showcase for the ASL approach.
 The `dw` model implements bounded-confidence opinion dynamics (Deffuant--Weisbuch):
 agents with opinions in `[0, 1]` interact pairwise and move toward each other
 when their opinions differ by less than epsilon. Parameters are inferred on the
-logit scale and mapped to canonical epsilon and mu in `(0, 1)` via the logistic
+logit scale and mapped to canonical epsilon and omega in `(0, 1)` via the logistic
 sigmoid. Training draws are uniform on the logit image of epsilon in
-`[0.125, 0.375]` and mu in `[0.075, 0.425]`; JAGS priors and recovery true
-values use the logit image of epsilon in `[0.15, 0.35]` and mu in `[0.1, 0.4]`.
+`[0.125, 0.375]` and omega in `[0.075, 0.425]`; JAGS priors and recovery true
+values use the logit image of epsilon in `[0.15, 0.35]` and omega in `[0.1, 0.4]`.
 Recovery metrics are reported on the canonical scale.
 Pipeline overrides live in `configs/dw.toml` (R=1000 replicates per draw).
 
@@ -248,30 +248,29 @@ make dw
 Inference:
 
 ```
-obs[1:6] ~ dw_sl(logit_epsilon, logit_mu, n_agents)
+obs[1:5] ~ dw_sl(logit_epsilon, logit_omega, n_agents)
 ```
 
 Expected emulator accuracy (reference machine):
 
 | Summary | R² |
 |---|---|
-| Effective clusters (final) | 0.998 |
-| Opinion entropy (final) | 0.998 |
+| Mean pairwise distance (final) | 0.999 |
 | Mean opinion shift | 0.999 |
-| Late opinion variance | 0.998 |
+| Late opinion variance | 0.999 |
 | Abs. variance change | 0.999 |
-| Large-move rate | 0.997 |
-| Overall | 0.998 |
+| Large-move rate | 0.998 |
+| Overall | 0.999 |
 
 Expected recovery (MCMC is stochastic; expect small differences across machines):
 
 | Parameter | Correlation | 95% CI coverage |
 |---|---|---|
-| epsilon | 0.987 | 0.956 |
-| mu | 0.968 | 0.950 |
+| epsilon | 0.986 | 0.952 |
+| omega | 0.968 | 0.952 |
 
 Recovery infers logit-scale parameters and reports coverage on canonical
-epsilon and mu after the logistic sigmoid map.
+epsilon and omega after the logistic sigmoid map.
 
 ## 5. Coverage gates
 
@@ -300,7 +299,7 @@ make -C scripts/dw evaluate-n-stability
 ```
 
 DDM studies interpret size as trial count `N`; DW interprets it as the number
-of agents and uses a fixed canonical `(epsilon, mu)` profile. Each study writes
+of agents and uses a fixed canonical `(epsilon, omega)` profile. Each study writes
 committed `n_stability_summary.json`, `n_stability_table.tex`, and
 `n_stability_plot_data.npz` files to `results/<model>/`.
 

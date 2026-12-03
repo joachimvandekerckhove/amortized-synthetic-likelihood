@@ -33,13 +33,12 @@ from models.social.dw_bounds import (
     TRAINING_MU_BOUNDS,
 )
 
-PARAM_NAMES = ("logit_epsilon", "logit_mu")
+PARAM_NAMES = ("logit_epsilon", "logit_omega")
 PARAM_BOUNDS = DW_LOGIT_TRAINING_BOUNDS
 PRIOR_PARAM_BOUNDS = DW_LOGIT_PRIOR_BOUNDS
 
 SUMMARY_NAMES = (
     "mean_pairwise_distance_final",
-    "mean_pairwise_sq_distance_final",
     "mean_opinion_shift",
     "late_opinion_variance",
     "abs_variance_change",
@@ -47,14 +46,14 @@ SUMMARY_NAMES = (
 )
 N_SUMMARIES = len(SUMMARY_NAMES)
 
-SUMMARY_TRANSFORMS = ("log1p", "log1p", "log1p", "log1p", "log1p", "identity")
+SUMMARY_TRANSFORMS = ("log1p", "log1p", "log1p", "log1p", "identity")
 
 DEFAULT_N_AGENTS = 150
 DEFAULT_EVENTS_PER_AGENT_PER_INTERVAL = 1.0
 N_WAVES = 5
 MOVE_THRESHOLD = 0.15
 
-# Fixed canonical (epsilon, mu) pairs for the DW N-stability study.
+# Fixed canonical (epsilon, omega) pairs for the DW N-stability study.
 DW_STUDY_CANONICAL_THETAS = (
     (0.25, 0.35),
     (0.25, 0.25),
@@ -95,15 +94,6 @@ def _mean_pairwise_distance(opinions: np.ndarray) -> float:
     if n_agents < 2:
         return 0.0
     diffs = np.abs(opinions[:, None] - opinions[None, :])
-    return float(diffs.sum() / (n_agents * (n_agents - 1)))
-
-
-def _mean_pairwise_sq_distance(opinions: np.ndarray) -> float:
-    """U-statistic for mean (x_i - x_j)^2; complements the L1 dispersion."""
-    n_agents = opinions.shape[0]
-    if n_agents < 2:
-        return 0.0
-    diffs = (opinions[:, None] - opinions[None, :]) ** 2
     return float(diffs.sum() / (n_agents * (n_agents - 1)))
 
 
@@ -164,7 +154,6 @@ def _summaries_from_waves(waves: list[np.ndarray]) -> np.ndarray:
     return np.array(
         [
             _mean_pairwise_distance(wf),
-            _mean_pairwise_sq_distance(wf),
             float(np.mean(np.abs(wf - w0))),
             float(variances[-1]),
             float(abs(variances[-1] - variances[0])),
@@ -175,7 +164,7 @@ def _summaries_from_waves(waves: list[np.ndarray]) -> np.ndarray:
 
 
 def to_canonical(params: np.ndarray) -> tuple[float, float]:
-    """Map logit parameters to canonical epsilon and mu in (0, 1)."""
+    """Map logit parameters to canonical epsilon and omega in (0, 1)."""
     canonical = canonical_params_array(np.asarray(params, dtype=np.float64).reshape(1, -1))
     return float(canonical[0, 0]), float(canonical[0, 1])
 
@@ -186,7 +175,7 @@ def canonical_params_array(params: np.ndarray) -> np.ndarray:
 
 
 def study_logit_thetas(n_theta: int) -> np.ndarray:
-    """Fixed canonical (epsilon, mu) values for the DW N-stability study."""
+    """Fixed canonical (epsilon, omega) values for the DW N-stability study."""
     canonical = np.asarray(DW_STUDY_CANONICAL_THETAS, dtype=np.float64)
     logits = logit(canonical)
     if n_theta <= len(logits):
