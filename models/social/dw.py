@@ -79,7 +79,11 @@ def events_per_interval_count(
     n_agents: int,
     events_per_agent_per_interval: float | None = None,
 ) -> int:
-    """Pair-selection attempts per inter-wave interval."""
+    """Pair-selection attempts per inter-wave interval.
+
+    Each attempt draws two agents, so an agent takes part in two attempts per
+    interval on average when the rate is 1.0.
+    """
     rate = (
         events_per_agent_per_interval
         if events_per_agent_per_interval is not None
