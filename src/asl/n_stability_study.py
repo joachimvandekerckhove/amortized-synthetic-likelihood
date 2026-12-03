@@ -64,10 +64,10 @@ DDM_PROFILE = SlugProfile(
 )
 
 DW_PROFILE = SlugProfile(
-    n_values=(50, 100, 150, 300, 600),
-    ref_n=150,
-    null_key="150_null",
-    table_order=("50", "100", "150", "300", "600", "150_null"),
+    n_values=(100, 200, 300, 400, 500),
+    ref_n=300,
+    null_key="300_null",
+    table_order=("100", "200", "300", "300_null", "400", "500"),
     n_size_label=r"n_{\mathrm{agents}}",
     default_n_theta=5,
     theta_mode="fixed_dw",

@@ -299,7 +299,9 @@ make -C scripts/dw evaluate-n-stability
 ```
 
 DDM studies interpret size as trial count `N`; DW interprets it as the number
-of agents and uses a fixed canonical `(epsilon, omega)` profile. Each study writes
+of agents and uses a fixed canonical `(epsilon, omega)` profile. The DDM grid is
+`N` in {50, 100, 300, 600, 1000} with reference 600; the DW grid is `n_agents`
+in {100, 200, 300, 400, 500} with reference 300. Each study writes
 committed `n_stability_summary.json`, `n_stability_table.tex`, and
 `n_stability_plot_data.npz` files to `results/<model>/`.
 

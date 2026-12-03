@@ -23,8 +23,9 @@ from asl.figures import (
 )
 
 DDM_KEYS = ("50", "100", "300", "600_null", "1000")
-DW_KEYS = ("50", "100", "150_null", "300", "600")
+DW_KEYS = ("100", "200", "300_null", "400", "500")
 PANEL_WSPACE = 0.62
+DIAG_RATIO_YLIM = (0.75, 1.25)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -35,26 +36,32 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def batch_n_size(key: str, reference_n: int) -> int:
+    """Map a batch key to its observation count (null batch uses reference_n)."""
+    if key.endswith("_null"):
+        return reference_n
+    return int(key)
+
+
 def plot_keys(summary: dict) -> list[str]:
     ref_key = str(summary["reference_n"])
     null_key = summary["null_key"]
-    template = DDM_KEYS if null_key.endswith("_null") and summary["reference_n"] == 600 else DW_KEYS
+    reference_n = int(summary["reference_n"])
+    template = DDM_KEYS if null_key.endswith("_null") and reference_n == 600 else DW_KEYS
     if null_key not in template:
-        template = tuple(
-            key for key in summary["batches"] if key != ref_key or key == null_key
-        )
-    return [key for key in template if key in summary["batches"] and key != ref_key]
+        template = tuple(summary["batches"])
+    keys = [
+        key
+        for key in template
+        if key in summary["batches"] and key != ref_key
+    ]
+    return sorted(keys, key=lambda key: batch_n_size(key, reference_n))
 
 
-def x_positions(keys: list[str], null_key: str) -> np.ndarray:
-    positions = []
-    cursor = 0.0
-    for key in keys:
-        if key == null_key:
-            cursor += 0.35
-        positions.append(cursor)
-        cursor += 1.0
-    return np.asarray(positions, dtype=np.float64)
+def x_positions(keys: list[str], reference_n: int) -> np.ndarray:
+    return np.asarray(
+        [batch_n_size(key, reference_n) for key in keys], dtype=np.float64
+    )
 
 
 def tick_labels(keys: list[str], null_key: str) -> list[str]:
@@ -136,9 +143,10 @@ def panel_diagonal_ratios(
         color=SERIES_COLORS[0],
     )
     ax.axhline(1.0, **IDENTITY_LINE_KW)
+    ax.set_ylim(*DIAG_RATIO_YLIM)
     ax.set_xticks(xs)
     ax.set_xticklabels(tick_labels(keys, summary["null_key"]))
-    ax.set_ylabel(r"$C$ ratio")
+    ax.set_ylabel(r"$\widehat{C}_{jj}/C^{\mathrm{ref}}_{jj}$")
     ax.set_title("Variance ratios")
 
 
@@ -177,7 +185,7 @@ def plot_n_stability(summary_path: Path, figure_path: Path) -> None:
     if not keys:
         raise ValueError(f"No batch keys found in {summary_path}")
 
-    xs = x_positions(keys, summary["null_key"])
+    xs = x_positions(keys, int(summary["reference_n"]))
     plt.style.use(MPLSTYLE_PATH)
     fig, axes = plt.subplots(
         1, 2, figsize=column_figsize(2, 1, aspect=1.0), sharex=True
