@@ -23,10 +23,11 @@ from asl.figures import (
 )
 
 DDM_KEYS = ("50", "100", "300", "600_null", "1000")
-DW_KEYS = ("100", "150_null", "200", "300", "400", "500")
+DW_KEYS = ("50", "100", "150_null", "200", "300", "400", "500", "1000", "2000")
 PANEL_WSPACE = 0.62
 DIAG_RATIO_YLIM = (0.75, 1.25)
 XTICK_LABEL_SIZE = 6
+MAX_HORIZONTAL_TICKS = 6
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -190,6 +191,8 @@ def plot_n_stability(summary_path: Path, figure_path: Path) -> None:
     panel_stein(axes[1], summary, keys, xs)
     for ax in axes:
         ax.set_box_aspect(1)
+        if len(keys) > MAX_HORIZONTAL_TICKS:
+            ax.tick_params(axis="x", labelrotation=90)
     fig.subplots_adjust(wspace=PANEL_WSPACE)
     figure_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(figure_path, bbox_inches="tight", pad_inches=0.02)

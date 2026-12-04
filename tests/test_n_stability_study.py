@@ -25,7 +25,7 @@ class TestNStabilityProfiles:
         profile = get_slug_profile("dw")
         assert profile.ref_n == 150
         assert profile.null_key == "150_null"
-        assert profile.n_values == (100, 150, 200, 300, 400, 500)
+        assert profile.n_values == (50, 100, 150, 200, 300, 400, 500, 1000, 2000)
         assert profile.theta_mode == "fixed_dw"
 
     def test_dw_draws_fixed_thetas(self):
