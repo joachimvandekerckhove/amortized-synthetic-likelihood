@@ -25,9 +25,8 @@ from asl.figures import (
 DDM_KEYS = ("50", "100", "300", "600_null", "1000")
 DW_KEYS = ("50", "100", "150", "200", "300_null", "400", "500", "1000", "2000")
 PANEL_WSPACE = 0.62
-DIAG_RATIO_YLIM = (0.75, 1.25)
+DIAG_RATIO_YLIM = (0.75, 1.3)
 XTICK_LABEL_SIZE = 6
-MAX_HORIZONTAL_TICKS = 6
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -35,6 +34,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--slug", required=True)
     parser.add_argument("--results-dir", type=Path, default=None)
     parser.add_argument("--figure-path", type=Path, default=None)
+    parser.add_argument(
+        "--panels",
+        choices=("both", "ratio"),
+        default="both",
+        help="Draw variance ratios and Stein discrepancy, or variance ratios only.",
+    )
     return parser.parse_args(argv)
 
 
@@ -176,24 +181,29 @@ def panel_stein(
     ax.set_title("Matrix discrepancy")
 
 
-def plot_n_stability(summary_path: Path, figure_path: Path) -> None:
+def plot_n_stability(
+    summary_path: Path, figure_path: Path, panels: str = "both"
+) -> None:
     summary = json.loads(summary_path.read_text(encoding="ascii"))
     keys = plot_keys(summary)
     if not keys:
         raise ValueError(f"No batch keys found in {summary_path}")
 
     xs = x_positions(keys, summary["null_key"])
+    n_panels = 2 if panels == "both" else 1
     plt.style.use(MPLSTYLE_PATH)
     fig, axes = plt.subplots(
-        1, 2, figsize=column_figsize(2, 1, aspect=1.0), sharex=True
+        1, n_panels, figsize=column_figsize(2, 1, aspect=1.0), squeeze=False
     )
+    axes = axes[0]
     panel_diagonal_ratios(axes[0], summary, keys, xs)
-    panel_stein(axes[1], summary, keys, xs)
+    if panels == "both":
+        panel_stein(axes[1], summary, keys, xs)
     for ax in axes:
         ax.set_box_aspect(1)
-        if len(keys) > MAX_HORIZONTAL_TICKS:
-            ax.tick_params(axis="x", labelrotation=90)
-    fig.subplots_adjust(wspace=PANEL_WSPACE)
+        ax.tick_params(axis="x", labelrotation=90)
+    if n_panels == 2:
+        fig.subplots_adjust(wspace=PANEL_WSPACE)
     figure_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(figure_path, bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
@@ -210,7 +220,7 @@ def main(argv: list[str] | None = None) -> None:
     if not summary_path.exists():
         print(f"[plot_n_stability] FAIL: missing {summary_path}", file=sys.stderr)
         sys.exit(1)
-    plot_n_stability(summary_path, figure_path)
+    plot_n_stability(summary_path, figure_path, args.panels)
     print(f"[plot_n_stability] Wrote {figure_path}")
 
 
