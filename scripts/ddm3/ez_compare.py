@@ -33,7 +33,6 @@ from asl.recovery import (
     build_jags_model_string,
     compute_chain_initial_values,
     draw_from_prior,
-    iqr_interval,
     resolve_recovery_settings,
     resolve_recovery_workers,
     resolve_true_param_bounds,
@@ -53,40 +52,8 @@ COL_LABELS = ("Posterior mean", "Posterior SD")
 RHAT_THRESHOLD = 1.1
 THIN = 2
 
-# JAGS/BUGS dnorm(mean, precision). Archive EZ uses precision throughout:
-#   v ~ dnorm(0, 0.25)           -> tau_v = 0.25, sigma_v = 2
-#   M_ob ~ dnorm(M_pr, N / V_pr) -> tau = N / V_pr (precision of mean RT)
-ARCHIVE_EZ_V_TAU = 0.25
-ARCHIVE_EZ_V_SD = 1.0 / np.sqrt(ARCHIVE_EZ_V_TAU)
-ARCHIVE_EZ_V_SIGMA_MULT = 4.0  # uniform envelope for comparing to ASL dunif
-
-# Archive ASL priors (ddm3mv): dunif on DDM3_PRIOR_BOUNDS.
-ARCHIVE_ASL_PRIOR = {
-    "v": (-3.0, 3.0),
-    "a": (0.5, 3.0),
-    "t0": (0.15, 0.45),
-}
-# Archive EZ priors: v normal (mapped to dunif envelope); a,t0 dunif below.
-ARCHIVE_EZ_PRIOR = {
-    "v": (
-        -ARCHIVE_EZ_V_SIGMA_MULT * ARCHIVE_EZ_V_SD,
-        ARCHIVE_EZ_V_SIGMA_MULT * ARCHIVE_EZ_V_SD,
-    ),
-    "a": (0.3, 2.5),
-    "t0": (0.1, 0.5),
-}
-
 JSON_PATH = ROOT / "results" / SLUG / "ez_compare.json"
 PDF_PATH = ROOT / "figures" / SLUG / "ez_compare.pdf"
-
-# Narrower archive envelope per parameter; uniform priors for ASL, EZ, and simulation.
-EZ_COMPARE_PRIOR_BOUNDS: tuple[tuple[float, float], ...] = tuple(
-    (
-        max(ARCHIVE_ASL_PRIOR[name][0], ARCHIVE_EZ_PRIOR[name][0]),
-        min(ARCHIVE_ASL_PRIOR[name][1], ARCHIVE_EZ_PRIOR[name][1]),
-    )
-    for name in PARAM_NAMES
-)
 
 # Plot styling (matches project-archive paper_figures/ez_compare.py).
 COLUMN_WIDTH_IN = 3.45
@@ -97,14 +64,9 @@ INSET_STAT_SIZE = 5.5
 INSET_TITLE_CONTENT_GAP_PT = 2
 
 
-def uniform_prior_jags(bounds: tuple[tuple[float, float], ...]) -> str:
-    return "\n    ".join(
-        f"{name} ~ dunif({lo}, {hi})" for name, (lo, hi) in zip(PARAM_NAMES, bounds)
-    )
-
-
-def build_ez_model_string() -> str:
-    priors = uniform_prior_jags(EZ_COMPARE_PRIOR_BOUNDS)
+def build_ez_model_string(model) -> str:
+    """Closed-form EZ likelihood with the same priors as the ASL recovery model."""
+    priors = "\n    ".join(model.recovery_priors.values())
     return f"""model {{
     {priors}
 
@@ -117,19 +79,6 @@ def build_ez_model_string() -> str:
     M_ob ~ dnorm(M_pr, N / V_pr)
     V_ob ~ dgamma((N - 1) / 2, (N - 1) / (2 * V_pr))
 }}"""
-
-
-def compute_compare_inits(rng_seed: int) -> list[dict]:
-    rng = np.random.default_rng(rng_seed)
-    inits = []
-    for _ in range(N_CHAINS):
-        inits.append(
-            {
-                name: float(rng.uniform(*iqr_interval(lo, hi)))
-                for name, (lo, hi) in zip(PARAM_NAMES, EZ_COMPARE_PRIOR_BOUNDS)
-            }
-        )
-    return inits
 
 
 def posterior_stats(samples: np.ndarray) -> dict[str, float]:
@@ -185,6 +134,7 @@ def fit_asl(model, obs: dict, settings: dict, subj_seed: int) -> dict | None:
 
 
 def fit_ez(
+    model,
     acc: float,
     rt_mean: float,
     rt_var: float,
@@ -203,11 +153,11 @@ def fit_ez(
         "V_ob": v_ob,
         "N": n_trials,
     }
-    inits = compute_compare_inits(subj_seed)
+    inits = compute_chain_initial_values(model, subj_seed)
 
     try:
         result = run_jags(
-            model_string=build_ez_model_string(),
+            model_string=build_ez_model_string(model),
             data_dict=data,
             monitorparams=list(PARAM_NAMES),
             nchains=settings["n_chains"],
@@ -247,7 +197,7 @@ def compare_one_subject(args: tuple) -> dict:
 
     acc, rt_mean, rt_var = map(float, obs["obs"])
     asl = fit_asl(model, obs, settings, subj_seed)
-    ez = fit_ez(acc, rt_mean, rt_var, settings, subj_seed)
+    ez = fit_ez(model, acc, rt_mean, rt_var, settings, subj_seed)
     both = method_converged(asl) and method_converged(ez)
 
     return {
@@ -292,7 +242,9 @@ def aggregate_method_metrics(rows: list[dict], method_key: str) -> dict[str, dic
 
 
 def aggregate_metrics(asl_rows: list[dict], both_rows: list[dict]) -> dict:
-    asl_metrics = aggregate_method_metrics(asl_rows, "asl")
+    """Metrics on the both-converged set (as plotted), plus ASL on all ASL-converged rows."""
+    asl_metrics = aggregate_method_metrics(both_rows, "asl")
+    asl_all_metrics = aggregate_method_metrics(asl_rows, "asl")
     ez_metrics = aggregate_method_metrics(both_rows, "ez")
     sd_ratio_ez_over_asl = {}
     for p in PARAM_NAMES:
@@ -303,10 +255,12 @@ def aggregate_metrics(asl_rows: list[dict], both_rows: list[dict]) -> dict:
     return {
         "correlations": {
             "asl": asl_metrics["correlations"],
+            "asl_all_converged": asl_all_metrics["correlations"],
             "ez": ez_metrics["correlations"],
         },
         "coverage_95": {
             "asl": asl_metrics["coverage_95"],
+            "asl_all_converged": asl_all_metrics["coverage_95"],
             "ez": ez_metrics["coverage_95"],
         },
         "median_sd_ratio_ez_over_asl": sd_ratio_ez_over_asl,
@@ -331,7 +285,7 @@ def run_comparison(settings: dict) -> dict:
         f"trials={settings['n_trials']} iter={settings['n_iter']} "
         f"burnin={settings['n_burnin']} workers={max_workers} "
         f"true_draw_bounds={true_draw_bounds} "
-        f"ez_prior_bounds={EZ_COMPARE_PRIOR_BOUNDS}",
+        f"priors=ASL recovery priors for both methods",
         flush=True,
     )
     print(
@@ -393,8 +347,9 @@ def run_comparison(settings: dict) -> dict:
         "true_draw_bounds": {
             name: [lo, hi] for name, (lo, hi) in zip(PARAM_NAMES, true_draw_bounds)
         },
-        "ez_prior_bounds": {
-            name: [lo, hi] for name, (lo, hi) in zip(PARAM_NAMES, EZ_COMPARE_PRIOR_BOUNDS)
+        "priors": {
+            "note": "identical for ASL and EZ (model.recovery_priors)",
+            "jags": list(model.recovery_priors.values()),
         },
         "settings": settings,
         "asl": pack_method_results(converged_rows, "asl"),
@@ -619,7 +574,7 @@ def main() -> None:
         f"(figure scatter)",
         flush=True,
     )
-    for method in ("asl", "ez"):
+    for method in ("asl", "asl_all_converged", "ez"):
         print(f"  {method.upper()} correlations: {report['correlations'][method]}")
         print(f"  {method.upper()} coverage:     {report['coverage_95'][method]}")
 
