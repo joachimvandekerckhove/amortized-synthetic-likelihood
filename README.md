@@ -110,10 +110,10 @@ running a model-specific pipeline.
 | `training_epochs` | 25,000 |
 | `batch_size` | 4,096 |
 | `parameter_draws` (training data) | 20,000 |
-| `trials_per_replicate` | 600 (`dw`: 150 via `configs/dw.toml`) |
+| `trials_per_replicate` | 600 (`dw`: 300 via `configs/dw.toml`) |
 | `replicates_per_parameter` | 120 (`dw`: 1000) |
 | `synthetic_subjects` (recovery) | 500 |
-| `trials_per_subject` (recovery) | 500 (`dw`: 150 via `configs/dw.toml`) |
+| `trials_per_subject` (recovery) | 500 (`dw`: 300 via `configs/dw.toml`) |
 
 `make dw` layers `configs/dw.toml` (R=1000 replicates, DeepWide\_32x6,
 lr=0.0003, batch 512).
@@ -266,8 +266,8 @@ Expected recovery (MCMC is stochastic; expect small differences across machines)
 
 | Parameter | Correlation | 95% CI coverage |
 |---|---|---|
-| epsilon | 0.986 | 0.952 |
-| omega | 0.968 | 0.952 |
+| epsilon | 0.993 | 0.974 |
+| omega | 0.985 | 0.958 |
 
 Recovery infers logit-scale parameters and reports coverage on canonical
 epsilon and omega after the logistic sigmoid map.
@@ -314,7 +314,7 @@ make -C scripts/dw evaluate-n-stability
 DDM studies interpret size as trial count `N`; DW interprets it as the number
 of agents and uses a fixed canonical `(epsilon, omega)` profile. The DDM grid is
 `N` in {50, 100, 300, 600, 1000} with reference 600; the DW grid is `n_agents`
-in {50, 100, 150, 200, 300, 400, 500, 1000, 2000} with reference 150, the agent count used to
+in {50, 100, 150, 200, 300, 400, 500, 1000, 2000} with reference 300, the agent count used to
 train the emulator. Each study writes
 committed `n_stability_summary.json`, `n_stability_table.tex`, and
 `n_stability_plot_data.npz` files to `results/<model>/`.

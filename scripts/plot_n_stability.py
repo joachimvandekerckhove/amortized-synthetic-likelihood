@@ -23,7 +23,7 @@ from asl.figures import (
 )
 
 DDM_KEYS = ("50", "100", "300", "600_null", "1000")
-DW_KEYS = ("50", "100", "150_null", "200", "300", "400", "500", "1000", "2000")
+DW_KEYS = ("50", "100", "150", "200", "300_null", "400", "500", "1000", "2000")
 PANEL_WSPACE = 0.62
 DIAG_RATIO_YLIM = (0.75, 1.25)
 XTICK_LABEL_SIZE = 6

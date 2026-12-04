@@ -50,8 +50,8 @@ class TestInteractionExposure:
     def test_paper_default_matches_prior_design(self):
         events = events_per_interval_count(DEFAULT_N_AGENTS, DEFAULT_EVENTS_PER_AGENT_PER_INTERVAL)
         total = events * (N_WAVES - 1)
-        assert events == 150
-        assert total == 600
+        assert events == 300
+        assert total == 1200
 
     def test_changing_n_agents_preserves_per_agent_exposure(self):
         rate = 1.5

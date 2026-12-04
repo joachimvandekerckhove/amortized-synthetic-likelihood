@@ -6,7 +6,7 @@ events_per_agent_per_interval = 1.0
 
 [cov_data]
 replicates_per_parameter = 1000
-trials_per_replicate = 150
+trials_per_replicate = 300
 random_seed = 1
 
 [training]
@@ -17,5 +17,5 @@ batch_size = 512
 mean_r2_threshold = 0.995
 
 [recovery]
-trials_per_subject = 150
+trials_per_subject = 300
 parallel_workers = 7
