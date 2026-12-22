@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "summary_names": [
+    "mean_pairwise_distance_final",
+    "mean_opinion_shift",
+    "late_opinion_variance",
+    "abs_variance_change",
+    "large_move_rate"
+  ],
+  "column_transforms": [
+    "log1p",
+    "log1p",
+    "log1p",
+    "log1p",
+    "identity"
+  ],
+  "scaler_mean": [
+    0.26848784217704086,
+    0.04310023102894775,
+    0.06939597082778345,
+    0.011019893701297405,
+    0.00580579489981761
+  ],
+  "scaler_scale": [
+    0.019184907810364426,
+    0.029551871653873872,
+    0.009661355323456699,
+    0.010088273558801757,
+    0.015857608583590074
+  ]
+}

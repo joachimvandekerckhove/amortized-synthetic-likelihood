@@ -1,0 +1,144 @@
+{
+  "capabilities": [
+    "emulator",
+    "synthetic_likelihood"
+  ],
+  "model_name": "dw",
+  "module_name": "dw_emulator",
+  "function_name": "dw_emulator",
+  "version": "2.0.0",
+  "input_parameters": [
+    {
+      "name": "logit_epsilon",
+      "min": -1.9459101490553135,
+      "max": -0.5108256237659907
+    },
+    {
+      "name": "logit_omega",
+      "min": -2.512305623976115,
+      "max": -0.3022808718729336
+    }
+  ],
+  "output_parameters": [
+    {
+      "name": "mu_mean_pairwise_distance_final",
+      "group": "mean"
+    },
+    {
+      "name": "mu_mean_opinion_shift",
+      "group": "mean"
+    },
+    {
+      "name": "mu_late_opinion_variance",
+      "group": "mean"
+    },
+    {
+      "name": "mu_abs_variance_change",
+      "group": "mean"
+    },
+    {
+      "name": "mu_large_move_rate",
+      "group": "mean"
+    },
+    {
+      "name": "chol_1",
+      "group": "chol"
+    },
+    {
+      "name": "chol_2",
+      "group": "chol"
+    },
+    {
+      "name": "chol_3",
+      "group": "chol"
+    },
+    {
+      "name": "chol_4",
+      "group": "chol"
+    },
+    {
+      "name": "chol_5",
+      "group": "chol"
+    },
+    {
+      "name": "chol_6",
+      "group": "chol"
+    },
+    {
+      "name": "chol_7",
+      "group": "chol"
+    },
+    {
+      "name": "chol_8",
+      "group": "chol"
+    },
+    {
+      "name": "chol_9",
+      "group": "chol"
+    },
+    {
+      "name": "chol_10",
+      "group": "chol"
+    },
+    {
+      "name": "chol_11",
+      "group": "chol"
+    },
+    {
+      "name": "chol_12",
+      "group": "chol"
+    },
+    {
+      "name": "chol_13",
+      "group": "chol"
+    },
+    {
+      "name": "chol_14",
+      "group": "chol"
+    },
+    {
+      "name": "chol_15",
+      "group": "chol"
+    }
+  ],
+  "transformations": {
+    "input_transform": "identity",
+    "output_transforms": [
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity"
+    ]
+  },
+  "synthetic_likelihood": {
+    "variant": "n_agnostic_cholesky",
+    "n_summaries": 5,
+    "summary_names": [
+      "mean_pairwise_distance_final",
+      "mean_opinion_shift",
+      "late_opinion_variance",
+      "abs_variance_change",
+      "large_move_rate"
+    ],
+    "onnx_layout": "concatenated",
+    "distribution_name": "dw_sl",
+    "trial_count_arg": "n_agents",
+    "include_sigma_emu": true
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "architecture": "DeepWide_24x4",
+  "random_seed": 1,
+  "n_train": 16000,
+  "n_val": 4000,
+  "train_r2": 0.9998677372932434,
+  "val_r2": 0.9998751282691956,
+  "per_summary_r2_train": {
+    "acc": 0.9999092221260071,
+    "rt_mean": 0.9998957514762878,
+    "rt_var": 0.9998041391372681
+  },
+  "per_summary_r2_val": {
+    "acc": 0.9999079704284668,
+    "rt_mean": 0.9999003410339355,
+    "rt_var": 0.9998248219490051
+  },
+  "cov_stein_loss_val": -1.395142912864685,
+  "cov_lambda": 1.0,
+  "train_time_seconds": 514.9263535095379,
+  "n_params": 2313,
+  "summary_names": [
+    "acc",
+    "rt_mean",
+    "rt_var"
+  ],
+  "output_names": [
+    "mu_acc",
+    "mu_rt_mean",
+    "mu_rt_var",
+    "chol_1",
+    "chol_2",
+    "chol_3",
+    "chol_4",
+    "chol_5",
+    "chol_6"
+  ]
+}

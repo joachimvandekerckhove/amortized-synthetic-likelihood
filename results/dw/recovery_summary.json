@@ -1,0 +1,19 @@
+{
+  "n_converged": 500,
+  "n_attempted": 500,
+  "n_failed": 0,
+  "failure_counts": {},
+  "recovery_time_seconds": 1823.3799373731017,
+  "correlations": {
+    "epsilon": 0.9931183474068724,
+    "omega": 0.9847648114848927
+  },
+  "coverages_95ci": {
+    "epsilon": 0.974,
+    "omega": 0.958
+  },
+  "mean_rhat": {
+    "logit_epsilon": 1.0001785722367198,
+    "logit_omega": 1.0001849650738601
+  }
+}

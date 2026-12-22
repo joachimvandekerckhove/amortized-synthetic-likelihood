@@ -1,0 +1,123 @@
+{
+  "capabilities": [
+    "emulator",
+    "synthetic_likelihood"
+  ],
+  "model_name": "ddmcollapsesig",
+  "module_name": "ddmcollapsesig_emulator",
+  "function_name": "ddmcollapsesig_emulator",
+  "version": "2.0.0",
+  "input_parameters": [
+    {
+      "name": "a0",
+      "min": 0.3,
+      "max": 3.0
+    },
+    {
+      "name": "v",
+      "min": -3.5,
+      "max": 3.5
+    },
+    {
+      "name": "k",
+      "min": 0.0,
+      "max": 6.0
+    },
+    {
+      "name": "t0",
+      "min": 0.1,
+      "max": 0.6
+    }
+  ],
+  "output_parameters": [
+    {
+      "name": "mu_acc",
+      "group": "mean"
+    },
+    {
+      "name": "mu_rt_q10",
+      "group": "mean"
+    },
+    {
+      "name": "mu_var_t1",
+      "group": "mean"
+    },
+    {
+      "name": "mu_var_t3_minus_t1",
+      "group": "mean"
+    },
+    {
+      "name": "chol_1",
+      "group": "chol"
+    },
+    {
+      "name": "chol_2",
+      "group": "chol"
+    },
+    {
+      "name": "chol_3",
+      "group": "chol"
+    },
+    {
+      "name": "chol_4",
+      "group": "chol"
+    },
+    {
+      "name": "chol_5",
+      "group": "chol"
+    },
+    {
+      "name": "chol_6",
+      "group": "chol"
+    },
+    {
+      "name": "chol_7",
+      "group": "chol"
+    },
+    {
+      "name": "chol_8",
+      "group": "chol"
+    },
+    {
+      "name": "chol_9",
+      "group": "chol"
+    },
+    {
+      "name": "chol_10",
+      "group": "chol"
+    }
+  ],
+  "transformations": {
+    "input_transform": "identity",
+    "output_transforms": [
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity"
+    ]
+  },
+  "synthetic_likelihood": {
+    "variant": "n_agnostic_cholesky",
+    "n_summaries": 4,
+    "summary_names": [
+      "acc",
+      "rt_q10",
+      "var_t1",
+      "var_t3_minus_t1"
+    ],
+    "onnx_layout": "concatenated",
+    "distribution_name": "ddmcollapsesig_sl",
+    "trial_count_arg": "n_trials",
+    "include_sigma_emu": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "architecture": "DeepWide_32x6",
+  "random_seed": 1,
+  "n_train": 16000,
+  "n_val": 4000,
+  "train_r2": 0.9997749924659729,
+  "val_r2": 0.999755859375,
+  "per_summary_r2_train": {
+    "acc": 0.9997970461845398,
+    "rt_q10": 0.9997326135635376,
+    "var_t1": 0.9996001720428467,
+    "var_t3_minus_t1": 0.9993281960487366
+  },
+  "per_summary_r2_val": {
+    "acc": 0.9998019337654114,
+    "rt_q10": 0.9997202157974243,
+    "var_t1": 0.9994595050811768,
+    "var_t3_minus_t1": 0.9973065257072449
+  },
+  "cov_stein_loss_val": -0.4253752529621124,
+  "cov_lambda": 1.0,
+  "train_time_seconds": 743.6396855637431,
+  "n_params": 6286,
+  "summary_names": [
+    "acc",
+    "rt_q10",
+    "var_t1",
+    "var_t3_minus_t1"
+  ],
+  "output_names": [
+    "mu_acc",
+    "mu_rt_q10",
+    "mu_var_t1",
+    "mu_var_t3_minus_t1",
+    "chol_1",
+    "chol_2",
+    "chol_3",
+    "chol_4",
+    "chol_5",
+    "chol_6",
+    "chol_7",
+    "chol_8",
+    "chol_9",
+    "chol_10"
+  ]
+}

@@ -1,0 +1,190 @@
+{
+  "capabilities": [
+    "emulator",
+    "synthetic_likelihood"
+  ],
+  "model_name": "ddm4a",
+  "module_name": "ddm4a_emulator",
+  "function_name": "ddm4a_emulator",
+  "version": "2.0.0",
+  "input_parameters": [
+    {
+      "name": "v",
+      "min": -3.5,
+      "max": 3.5
+    },
+    {
+      "name": "a",
+      "min": 0.3,
+      "max": 3.0
+    },
+    {
+      "name": "t0",
+      "min": 0.1,
+      "max": 0.6
+    },
+    {
+      "name": "w",
+      "min": 0.15,
+      "max": 0.85
+    }
+  ],
+  "output_parameters": [
+    {
+      "name": "mu_rt_mean_corr",
+      "group": "mean"
+    },
+    {
+      "name": "mu_rt_var_corr",
+      "group": "mean"
+    },
+    {
+      "name": "mu_rt_mean_err",
+      "group": "mean"
+    },
+    {
+      "name": "mu_rt_var_err",
+      "group": "mean"
+    },
+    {
+      "name": "mu_err_rate",
+      "group": "mean"
+    },
+    {
+      "name": "mu_rt_q10",
+      "group": "mean"
+    },
+    {
+      "name": "chol_1",
+      "group": "chol"
+    },
+    {
+      "name": "chol_2",
+      "group": "chol"
+    },
+    {
+      "name": "chol_3",
+      "group": "chol"
+    },
+    {
+      "name": "chol_4",
+      "group": "chol"
+    },
+    {
+      "name": "chol_5",
+      "group": "chol"
+    },
+    {
+      "name": "chol_6",
+      "group": "chol"
+    },
+    {
+      "name": "chol_7",
+      "group": "chol"
+    },
+    {
+      "name": "chol_8",
+      "group": "chol"
+    },
+    {
+      "name": "chol_9",
+      "group": "chol"
+    },
+    {
+      "name": "chol_10",
+      "group": "chol"
+    },
+    {
+      "name": "chol_11",
+      "group": "chol"
+    },
+    {
+      "name": "chol_12",
+      "group": "chol"
+    },
+    {
+      "name": "chol_13",
+      "group": "chol"
+    },
+    {
+      "name": "chol_14",
+      "group": "chol"
+    },
+    {
+      "name": "chol_15",
+      "group": "chol"
+    },
+    {
+      "name": "chol_16",
+      "group": "chol"
+    },
+    {
+      "name": "chol_17",
+      "group": "chol"
+    },
+    {
+      "name": "chol_18",
+      "group": "chol"
+    },
+    {
+      "name": "chol_19",
+      "group": "chol"
+    },
+    {
+      "name": "chol_20",
+      "group": "chol"
+    },
+    {
+      "name": "chol_21",
+      "group": "chol"
+    }
+  ],
+  "transformations": {
+    "input_transform": "identity",
+    "output_transforms": [
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity",
+      "identity"
+    ]
+  },
+  "synthetic_likelihood": {
+    "variant": "n_agnostic_cholesky",
+    "n_summaries": 6,
+    "summary_names": [
+      "rt_mean_corr",
+      "rt_var_corr",
+      "rt_mean_err",
+      "rt_var_err",
+      "err_rate",
+      "rt_q10"
+    ],
+    "onnx_layout": "concatenated",
+    "distribution_name": "ddm4a_sl",
+    "trial_count_arg": "n_trials",
+    "include_sigma_emu": true
+  }
+}

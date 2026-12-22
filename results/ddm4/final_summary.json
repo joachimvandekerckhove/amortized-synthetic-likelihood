@@ -1,0 +1,55 @@
+{
+  "architecture": "DeepWide_32x6",
+  "random_seed": 1,
+  "n_train": 12201,
+  "n_val": 3050,
+  "train_r2": 0.9992896914482117,
+  "val_r2": 0.9992796778678894,
+  "per_summary_r2_train": {
+    "rt_mean_corr": 0.9995219111442566,
+    "rt_var_corr": 0.999000072479248,
+    "rt_mean_err": 0.999483585357666,
+    "rt_var_err": 0.9989373087882996,
+    "err_rate": 0.9995076060295105
+  },
+  "per_summary_r2_val": {
+    "rt_mean_corr": 0.9995288848876953,
+    "rt_var_corr": 0.9989748001098633,
+    "rt_mean_err": 0.9994599223136902,
+    "rt_var_err": 0.9990073442459106,
+    "err_rate": 0.9994302988052368
+  },
+  "cov_stein_loss_val": 1.8540912866592407,
+  "cov_lambda": 1.0,
+  "train_time_seconds": 673.3989770896733,
+  "n_params": 6484,
+  "summary_names": [
+    "rt_mean_corr",
+    "rt_var_corr",
+    "rt_mean_err",
+    "rt_var_err",
+    "err_rate"
+  ],
+  "output_names": [
+    "mu_rt_mean_corr",
+    "mu_rt_var_corr",
+    "mu_rt_mean_err",
+    "mu_rt_var_err",
+    "mu_err_rate",
+    "chol_1",
+    "chol_2",
+    "chol_3",
+    "chol_4",
+    "chol_5",
+    "chol_6",
+    "chol_7",
+    "chol_8",
+    "chol_9",
+    "chol_10",
+    "chol_11",
+    "chol_12",
+    "chol_13",
+    "chol_14",
+    "chol_15"
+  ]
+}
