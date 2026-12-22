@@ -1,7 +1,20 @@
 cff-version: 1.2.0
 title: "Amortized synthetic likelihoods in Bayesian graphical models"
 message: "If you use this software, please cite it as below."
-version: 0.1.0
+type: software
+authors:
+  - family-names: "Vandekerckhove"
+    given-names: "Joachim"
+    affiliation: "University of California, Irvine"
+  - family-names: "Chávez De la Peña"
+    given-names: "Adriana F."
+    affiliation: "Stanford University"
+  - family-names: "Govindarajan"
+    given-names: "Lakshmi N."
+    affiliation: "Massachusetts Institute of Technology"
+  - family-names: "Fox"
+    given-names: "Elizabeth L."
+    affiliation: "711th Human Performance Wing, Air Force Research Labs"
+version: 1.0.0
 license: MIT
 repository-code: "https://github.com/joachimvandekerckhove/amortized-synthetic-likelihood"
-doi: "TBD"

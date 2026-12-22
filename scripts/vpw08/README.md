@@ -31,8 +31,10 @@ make -C scripts/vpw08 all
 |------|-------------|
 | `results/vpw08/ez_fit.json` | EZ hierarchical reference |
 | `results/vpw08/ddm3_ezmatched_fit.json` | DDM3 + EZ-matched priors |
-| `results/vpw08/ddm4_fit.json` | DDM4 hierarchical fit |
-| `results/vpw08/collapse_delta_kappa_fit.json` | Collapsing-bound delta-kappa |
+| `results/vpw08/ddm4_change_response_fit.json` | DDM4 hierarchical fit (shared starting bias relative to physical `'change'` response; default) |
+| `results/vpw08/ddm4_fit.json` | DDM4 hierarchical fit (accuracy-coded starting bias; optional via `python scripts/vpw08/run.py fit-ddm4-accuracy-coded`) |
+| `results/vpw08/collapse_delta_kappa_fit.json` | Collapsing-bound delta-kappa summary |
+| `results/vpw08/collapse_delta_kappa_draws.npz` | Posterior draws of `delta_kappa`, `kappa_change`, and `kappa_nochange` |
 | `figures/vpw08/*.pdf` | Star plots and delta-kappa figure |
 
 ## Environment variables

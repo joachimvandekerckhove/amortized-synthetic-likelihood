@@ -123,15 +123,44 @@ Regenerate `data/dw/` after changing cov-data settings.
 
 All commands run from the **repo root**.
 
+### Run paths overview
+
+| Run Path | Command | Duration | Requires JAGS / GPU? | What It Does |
+|---|---|---|---|---|
+| **1. Unit & preflight tests** | `make preflight` (or `make test`) | ~10 s | No | Runs the full `pytest` suite across `tests/` and `scripts/vpw08/tests/`. |
+| **2. Fast paper replay** | `make replay-paper` | ~15 s | **No** (Python + Matplotlib only) | Regenerates **all manuscript figures** directly from committed result summaries (`results/<model>/*.json`, `results/vpw08/*.json`) with **no neural network training and no MCMC**. |
+| **3. JAGS integration smoke** | `make smoke-jags` | ~1–2 min | **JAGS + g++** (CPU only) | Downloads the ONNX Runtime C++ SDK (`bootstrap-ort` if needed) and verifies active JAGS module log-density and mean parity against packaged ONNX emulators (`models/*.jnnx`). |
+| **4. Empirical reanalysis (`vpw08`)** | `make vpw08` | ~15 min | **JAGS** (CPU, 4 chains) | Fits/verifies the hierarchical shape-perception models (`ez`, `ddm3`, change-response-coded `ddm4`, and collapsing-bound `delta_kappa`) on `data/vpw08/vpw08.csv` and plots the `vpw08` figures. |
+| **5. Full pipeline reproduction** | `make all` + `make ddm4a` | ~9 hrs (32-core CPU + GPU) | **JAGS + CUDA GPU** | Trains dual-head emulators from `data/<model>/cov_train.csv`, compiles JAGS `.jnnx` modules, and runs 500-subject MCMC recovery per model. |
+
+### Manuscript figure & table manifest (`make replay-paper`)
+
+| Paper Artifact | Generated Path in Repo | Generator Command / Script | Committed Input Summary |
+|---|---|---|---|
+| Table 1 (`model_specs.tex`) | `results/<slug>/recovery_summary.json` | `make <slug>` (`confirm-recovery`) | `results/{ddm3,ddm4,ddmcollapsesig,dw}/recovery_summary.json` |
+| Fig. 4 (`ez_compare.pdf`) | `figures/ddm3/ez_compare.pdf` | `python scripts/ddm3/ez_compare.py --plot-only` | `results/ddm3/ez_compare.json` |
+| Fig. 5 (`ddm3_simple_hierarchical_calibration.pdf`) | `figures/vpw08/ddm3_simple_hierarchical_calibration.pdf` | `ASL_SIMPLE_HIER_CALIB_JSON=results/vpw08/ddm3_simple_hierarchical_calibration_k150.json python scripts/vpw08/simple_hierarchical_calibration.py --plot-only` | `results/vpw08/ddm3_simple_hierarchical_calibration_k150.json` (and `_k30.json`) |
+| Fig. 6 left (`vpw08_ez_vs_ddm3_star.pdf`) | `figures/vpw08/ez_vs_ddm3_star.pdf` | `python scripts/vpw08/run.py figures` | `results/vpw08/{ez_fit,ddm3_ezmatched_fit}.json` |
+| Fig. 6 right (`vpw08_ddm3_vs_ddm4_change_response_star.pdf`) | `figures/vpw08/vpw08_ddm3_vs_ddm4_change_response_star.pdf` | `python scripts/vpw08/run.py figures` | `results/vpw08/{ddm3_ezmatched_fit,ddm4_change_response_fit}.json` |
+| Fig. 7 (`ddm4_recovery.pdf`) | `figures/ddm4/recovery.pdf` | `python scripts/replot_recovery_figure.py --slug ddm4` | `results/ddm4/recovery_subjects.json` |
+| Fig. 8 (`ddm4a_recovery.pdf`) | `figures/ddm4a/recovery.pdf` | `python scripts/replot_recovery_figure.py --slug ddm4a` | `results/ddm4a/recovery_subjects.json` |
+| Fig. 9 (`collapse_recovery.pdf`) | `figures/ddmcollapsesig/recovery.pdf` | `python scripts/replot_recovery_figure.py --slug ddmcollapsesig` | `results/ddmcollapsesig/recovery_subjects.json` |
+| Fig. 10 (`collapse_diffusion_delta_k.pdf`) | `figures/vpw08/delta_kappa.pdf` | `python scripts/vpw08/run.py figures` | `results/vpw08/collapse_delta_kappa_draws.npz` |
+| Fig. 11 (`dw_recovery_canonical.pdf`) | `figures/dw/recovery.pdf` | `python scripts/replot_recovery_figure.py --slug dw` | `results/dw/recovery_subjects.json` |
+| Fig. A1 (`n_stability_ddm3.pdf`, `n_stability_dw.pdf`) | `figures/{ddm3,dw}/n_stability.pdf` | `python scripts/plot_n_stability.py --slug <slug> --panels ratio` | `results/{ddm3,dw}/n_stability_summary.json` |
+
 ### Quick start
 
 ```bash
-make preflight         # run pytest (recommended before any pipeline)
+make preflight         # run pytest across tests/ and scripts/vpw08/tests/
+make replay-paper      # regenerate all paper figures from committed summaries (no MCMC/GPU)
+make smoke-jags        # verify ONNX Runtime SDK and active JAGS module parity
 make ddm3              # full pipeline for 3-parameter DDM
 make ddm4              # full pipeline for 4-parameter DDM
 make ddm4a             # optional: DDM4 + pooled RT q10 summary
 make ddmcollapsesig    # full pipeline for collapsing-bounds DDM
 make dw                # full pipeline for Deffuant-Weisbuch (DW) opinion dynamics
+make vpw08             # empirical hierarchical shape-perception fits & figures
 make all               # four core models (excludes ddm4a)
 ```
 
@@ -336,15 +365,19 @@ scripts/<model>/Makefile            step targets
 
 models/ddm/                         DDM simulators and specs
 models/social/                      opinion-dynamics models (dw)
+models/*.jnnx/                      frozen JNNX v2 emulator packages (committed)
+results/<model>/                    trained ONNX models, recovery & N-stability summaries (committed)
+results/vpw08/                      empirical VPW08 & hierarchical calibration summaries (committed)
 src/asl/                            pipeline library
 tests/                              unit tests (pytest)
 vendor/                             ONNX Runtime SDK (auto-downloaded, gitignored)
 agent/                              AI agent prompts (optional)
 ```
 
-Running the pipeline also produces `results/`, `models/*.jnnx/`, and
-`figures/`. Most are gitignored; the N-stability summaries, tables, and plot
-data under `results/<model>/` are committed.
+Running the pipeline or `make replay-paper` writes plots to `figures/` and
+C++ build intermediates to `tmp/` (both gitignored). Frozen `.jnnx` packages
+and result summaries in `models/*.jnnx/` and `results/` are committed so
+`make replay-paper` and `make smoke-jags` work out of the box.
 
 ## 8. Cleaning artifacts
 
