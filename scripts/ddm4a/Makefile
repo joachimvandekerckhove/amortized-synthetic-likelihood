@@ -62,9 +62,9 @@ rerun-recovery:
 reproduce: regenerate-data retrain rewire rerun-recovery
 
 clean-generated:
-	rm -rf $(ROOT)/results/$(MODEL) \
-	       $(JNNX_DIR) $(ROOT)/figures/$(MODEL) \
-	       $(ROOT)/tmp/$(MODEL).jnnx_build
+	rm -rf $(ROOT)/figures/$(MODEL) \
+	       $(ROOT)/tmp/$(MODEL).jnnx_build \
+	       $(ROOT)/results/$(MODEL)/n_stability_raw_*.npz
 
 clean:
 	@echo "WARNING: This will delete ALL generated AND committed data for $(MODEL)."

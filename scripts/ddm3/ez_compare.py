@@ -558,15 +558,35 @@ def plot_figure(data: dict, output_path: Path) -> None:
     print(f"[ez_compare] Wrote {output_path}", flush=True)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--plot-only",
+        action="store_true",
+        help="Regenerate ez_compare.pdf from saved results/ddm3/ez_compare.json without running JAGS.",
+    )
+    parser.add_argument("--json-path", type=Path, default=JSON_PATH)
+    parser.add_argument("--figure-path", type=Path, default=PDF_PATH)
+    args = parser.parse_args(argv)
+
+    if args.plot_only:
+        if not args.json_path.is_file():
+            raise FileNotFoundError(f"Missing saved EZ comparison JSON: {args.json_path}")
+        with open(args.json_path) as f:
+            report = json.load(f)
+        plot_figure(report, args.figure_path)
+        return
+
     settings = resolve_recovery_settings()
     settings["n_chains"] = N_CHAINS
 
     report = run_comparison(settings)
-    JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(JSON_PATH, "w") as f:
+    args.json_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(args.json_path, "w") as f:
         json.dump(report, f, indent=2)
-    print(f"[ez_compare] Saved {JSON_PATH}", flush=True)
+    print(f"[ez_compare] Saved {args.json_path}", flush=True)
     print(
         f"  ASL converged: {report['n_converged_asl']}/{report['n_subjects']} "
         f"(stats match SBC recovery); "
@@ -586,7 +606,7 @@ def main() -> None:
         print(f"  correlations: {sbc['correlations']}", flush=True)
         print(f"  coverage:     {sbc['coverages_95ci']}", flush=True)
 
-    plot_figure(report, PDF_PATH)
+    plot_figure(report, args.figure_path)
 
 
 if __name__ == "__main__":
