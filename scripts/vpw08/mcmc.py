@@ -147,6 +147,7 @@ def hierarchical_data(cells: dict) -> dict:
         "obs": cells["obs_raw"].tolist(),
         "A": cells["A"].tolist(),
         "B": cells["B"].tolist(),
+        "Q": cells["B"].tolist(),
         "C": cells["C"].tolist(),
     }
 

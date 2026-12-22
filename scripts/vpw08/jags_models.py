@@ -25,7 +25,7 @@ def _dnorm_sd(mu: float, sd: float) -> str:
     return f"dnorm({mu:g}, pow({sd:g}, -2))"
 
 
-def _metaregression_lines() -> list[str]:
+def _metaregression_lines(*, quality_var: str = "Q") -> list[str]:
     return [
         "    drift_mu ~ dnorm(0, 1)",
         "    drift_lambda ~ dgamma(2, 1)",
@@ -33,8 +33,8 @@ def _metaregression_lines() -> list[str]:
         "        gamma[i] ~ dnorm(0, 1)",
         "    }",
         "    for (j in 1:5) {",
-        "        drift_pred[j] <- drift_mu + A[j] * (gamma[1] * B[j] + gamma[2] * C[j] "
-        "+ gamma[3] * B[j] * C[j]) + (1 - A[j]) * gamma[4]",
+        f"        drift_pred[j] <- drift_mu + A[j] * (gamma[1] * {quality_var}[j] + gamma[2] * C[j] "
+        f"+ gamma[3] * {quality_var}[j] * C[j]) + (1 - A[j]) * gamma[4]",
         "    }",
     ]
 
