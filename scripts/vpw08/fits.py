@@ -41,7 +41,14 @@ from mcmc import (
     summarize_param,
     triangular_null_mass,
 )
-from paths import COLLAPSE_JSON, DDM3_JSON, DDM4_JSON, RESULTS_DIR
+from paths import (
+    COLLAPSE_DRAWS_NPZ,
+    COLLAPSE_JSON,
+    DDM3_JSON,
+    DDM4_CHANGE_RESPONSE_JSON,
+    DDM4_JSON,
+    RESULTS_DIR,
+)
 from ppc import extract_obs_rep, summarize_ppc
 
 from models.ddm.ddm3 import DDM3
@@ -197,12 +204,14 @@ def fit_ddm3_ezmatched() -> dict:
     return out
 
 
-def fit_ddm4() -> dict:
+def fit_ddm4(*, change_response_bias: bool = True) -> dict:
     ensure_jags_runtime()
     cells = build_cells(summary="ddm4")
     summary_names = list(DDM4.summary_names)
     n_summ = len(summary_names)
     data = hierarchical_data(cells)
+    output_path = DDM4_CHANGE_RESPONSE_JSON if change_response_bias else DDM4_JSON
+    model_string = build_ddm4_model(include_ppc=True, change_response_bias=change_response_bias)
 
     print(
         f"[vpw08:ddm4] K={cells['K']} iter={N_ITER} burnin={N_BURNIN} chains={N_CHAINS}",
@@ -210,7 +219,7 @@ def fit_ddm4() -> dict:
     )
     t0 = time.monotonic()
     result = run_jags(
-        model_string=build_ddm4_model(include_ppc=True),
+        model_string=model_string,
         data_dict=data,
         monitorparams=monitor_ddm4(include_ppc=True),
         nchains=N_CHAINS,
@@ -222,6 +231,7 @@ def fit_ddm4() -> dict:
         parallel=True,
         maxcores=N_CHAINS,
         verbosity=0,
+        **({"seed": SEED} if change_response_bias else {}),
     )
     runtime_s = time.monotonic() - t0
 
@@ -259,15 +269,30 @@ def fit_ddm4() -> dict:
         "ppc_summary": ppc_summary,
     }
 
-    _write_json(DDM4_JSON, out)
+    extra_draws = {}
+    if change_response_bias:
+        w_draws = get_param_samples(result, "w")
+        out.update(
+            model="ddm4_hier_change_response",
+            model_note=(
+                "Shared starting point w toward the physical 'change' response; "
+                "the accuracy-coded emulator receives w on change trials and 1-w "
+                "on no-change trials. Drift and summaries remain accuracy-coded."
+            ),
+            posterior_prob_w_gt_half=float(np.mean(w_draws > 0.5)),
+        )
+        extra_draws["w"] = w_draws
+        output_path.with_suffix(".jags").write_text(model_string + "\n")
+    _write_json(output_path, out)
     np.savez_compressed(
-        DDM4_JSON.with_suffix(".npz"),
+        output_path.with_suffix(".npz"),
         obs_raw=cells["obs_raw"],
         ppc_raw=ppc_raw,
         subj=cells["subj"],
         cond=cells["cond"],
         n_trials=cells["n_trials"],
         summary_names=np.array(summary_names),
+        **extra_draws,
     )
     print(
         f"[vpw08:ddm4] done runtime={runtime_s:.0f}s "
@@ -381,6 +406,12 @@ def fit_collapse_delta_kappa() -> dict:
     }
 
     _write_json(COLLAPSE_JSON, out)
+    np.savez_compressed(
+        COLLAPSE_DRAWS_NPZ,
+        delta_kappa=delta_draws,
+        kappa_change=get_param_samples(result, "kappa_change"),
+        kappa_nochange=get_param_samples(result, "kappa_nochange"),
+    )
     np.savez_compressed(
         COLLAPSE_JSON.with_suffix(".npz"),
         obs_raw=cells["obs_raw"],

@@ -11,12 +11,12 @@ JNNX_DEPS := $(ROOT)/models/ddm3.jnnx/model.onnx \
 
 EZ_JSON := $(ROOT)/results/vpw08/ez_fit.json
 DDM3_JSON := $(ROOT)/results/vpw08/ddm3_ezmatched_fit.json
-DDM4_JSON := $(ROOT)/results/vpw08/ddm4_fit.json
+DDM4_JSON := $(ROOT)/results/vpw08/ddm4_change_response_fit.json
 COLLAPSE_JSON := $(ROOT)/results/vpw08/collapse_delta_kappa_fit.json
 FITS_STAMP := $(ROOT)/results/vpw08/.fits_complete
 
 FIG_EZ := $(ROOT)/figures/vpw08/ez_vs_ddm3_star.pdf
-FIG_DDM4 := $(ROOT)/figures/vpw08/ddm3_vs_ddm4_star.pdf
+FIG_DDM4 := $(ROOT)/figures/vpw08/vpw08_ddm3_vs_ddm4_change_response_star.pdf
 FIG_DELTA := $(ROOT)/figures/vpw08/delta_kappa.pdf
 
 .DEFAULT_GOAL := all

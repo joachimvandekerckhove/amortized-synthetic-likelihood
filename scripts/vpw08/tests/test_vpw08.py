@@ -126,6 +126,22 @@ def test_jags_models_use_sl_and_raw_obs():
         assert "obs_rep[cell," in model
 
 
+def test_ddm4_change_response_bias_flips_only_the_no_change_starting_point():
+    default_model = build_ddm4_model(include_ppc=True)
+    recoded = build_ddm4_model(include_ppc=True, change_response_bias=True)
+    accuracy_coded = build_ddm4_model(include_ppc=True, change_response_bias=False)
+    mapping = "w_correct[cell] <- A[cond[cell]] * w + (1 - A[cond[cell]]) * (1 - w)"
+    assert default_model == recoded
+    assert mapping in recoded
+    assert recoded.count("t0[cell], w_correct[cell], n_trials[cell]") == 2
+    assert (
+        recoded.replace(f"        {mapping}\n", "").replace("w_correct[cell]", "w")
+        == accuracy_coded
+    )
+    cells = build_cells(summary="ddm4")
+    np.testing.assert_array_equal(cells["A"][cells["cond"] - 1], cells["cond"] != 5)
+
+
 def test_triangular_null_mass_matches_monte_carlo():
     rng = np.random.default_rng(1)
     upper = COLLAPSE_KAPPA_PRIOR_UPPER

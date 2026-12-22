@@ -16,11 +16,14 @@ from asl.figures import COLUMN_WIDTH_IN, MPLSTYLE_PATH
 
 from mcmc import BF_EPS
 from paths import (
+    COLLAPSE_DRAWS_NPZ,
     COLLAPSE_JSON,
     DDM3_JSON,
+    DDM4_CHANGE_RESPONSE_JSON,
     DDM4_JSON,
     EZ_JSON,
     FIG_DELTA_KAPPA,
+    FIG_DDM4_CHANGE_RESPONSE_STAR,
     FIG_DDM4_STAR,
     FIG_EZ_STAR,
     FIGURES_DIR,
@@ -185,6 +188,22 @@ def plot_ddm3_vs_ddm4() -> Path:
     return FIG_DDM4_STAR
 
 
+def plot_ddm3_vs_ddm4_change_response() -> Path:
+    if not DDM3_JSON.exists() or not DDM4_CHANGE_RESPONSE_JSON.exists():
+        raise FileNotFoundError(
+            f"Missing {DDM3_JSON} or {DDM4_CHANGE_RESPONSE_JSON}"
+        )
+    ddm3 = json.loads(DDM3_JSON.read_text())
+    ddm4 = json.loads(DDM4_CHANGE_RESPONSE_JSON.read_text())
+    plot_star_comparison(
+        _star_rows(ddm3, ddm4),
+        "DDM3 posterior mean",
+        "DDM4 posterior mean",
+        FIG_DDM4_CHANGE_RESPONSE_STAR,
+    )
+    return FIG_DDM4_CHANGE_RESPONSE_STAR
+
+
 # Illustration of the collapsing bound a(t) = A / (1 + exp(k (t - t0))) (left panel).
 BOUND_INITIAL_WIDTH = 1.4
 BOUND_ONSET_S = 0.25
@@ -266,9 +285,9 @@ def _draw_delta_kappa_histogram(ax: plt.Axes, delta_draws: np.ndarray, epsilon: 
 
 
 def plot_delta_kappa() -> Path:
-    npz_path = COLLAPSE_JSON.with_suffix(".npz")
+    npz_path = COLLAPSE_DRAWS_NPZ if COLLAPSE_DRAWS_NPZ.exists() else COLLAPSE_JSON.with_suffix(".npz")
     if not npz_path.exists():
-        raise FileNotFoundError(f"Missing {npz_path}")
+        raise FileNotFoundError(f"Missing {COLLAPSE_DRAWS_NPZ} or {COLLAPSE_JSON.with_suffix('.npz')}")
     delta_draws = np.load(npz_path)["delta_kappa"]
     _apply_paper_style()
     fig, (ax_bounds, ax_hist) = plt.subplots(1, 2, figsize=(3.2, 1.5), gridspec_kw={"wspace": 0.42, "width_ratios": (1.0, 1.3)})
@@ -285,7 +304,13 @@ def plot_delta_kappa() -> Path:
 
 
 def plot_all() -> list[Path]:
-    paths = [plot_ez_vs_ddm3(), plot_ddm3_vs_ddm4(), plot_delta_kappa()]
+    paths = [
+        plot_ez_vs_ddm3(),
+        plot_ddm3_vs_ddm4_change_response(),
+        plot_delta_kappa(),
+    ]
+    if DDM4_JSON.exists():
+        paths.append(plot_ddm3_vs_ddm4())
     for path in paths:
         print(f"[vpw08:figures] Wrote {path}")
     return paths

@@ -19,22 +19,26 @@ from mcmc import converged_json, force_rerun
 from paths import (
     COLLAPSE_JSON,
     DDM3_JSON,
+    DDM4_CHANGE_RESPONSE_JSON,
     DDM4_JSON,
     EZ_JSON,
     JNNX_SLUGS,
     ROOT as REPO_ROOT,
 )
-from plots import plot_all
+from plots import plot_all, plot_ddm3_vs_ddm4_change_response
 
 STEPS = (
     "verify-emulators",
     "fit-ez",
     "fit-ddm3-ezmatched",
     "fit-ddm4",
+    "fit-ddm4-change-response",
+    "fit-ddm4-accuracy-coded",
     "fit-collapse-delta-kappa",
     "simple-hierarchical-calibration",
     "fit-all",
     "figures",
+    "figure-ddm4-change-response",
     "all",
 )
 
@@ -121,7 +125,9 @@ def _maybe_fit(name: str, path: Path, fn_name: str) -> None:
     if fn_name == "ddm3":
         fit_ddm3_ezmatched()
     elif fn_name == "ddm4":
-        fit_ddm4()
+        fit_ddm4(change_response_bias=True)
+    elif fn_name == "ddm4-accuracy":
+        fit_ddm4(change_response_bias=False)
     else:
         fit_collapse_delta_kappa()
 
@@ -131,7 +137,11 @@ def fit_ddm3_step() -> None:
 
 
 def fit_ddm4_step() -> None:
-    _maybe_fit("ddm4", DDM4_JSON, "ddm4")
+    _maybe_fit("ddm4", DDM4_CHANGE_RESPONSE_JSON, "ddm4")
+
+
+def fit_ddm4_accuracy_step() -> None:
+    _maybe_fit("ddm4-accuracy", DDM4_JSON, "ddm4-accuracy")
 
 
 def fit_collapse_step() -> None:
@@ -143,7 +153,7 @@ def fit_all() -> None:
 
     jobs = [
         ("ddm3", DDM3_JSON, fit_ddm3_ezmatched),
-        ("ddm4", DDM4_JSON, fit_ddm4),
+        ("ddm4", DDM4_CHANGE_RESPONSE_JSON, lambda: fit_ddm4(change_response_bias=True)),
         ("collapse", COLLAPSE_JSON, fit_collapse_delta_kappa),
     ]
     for name, path, fn in jobs:
@@ -180,10 +190,13 @@ def main() -> None:
         "fit-ez": fit_ez,
         "fit-ddm3-ezmatched": fit_ddm3_step,
         "fit-ddm4": fit_ddm4_step,
+        "fit-ddm4-change-response": fit_ddm4_step,
+        "fit-ddm4-accuracy-coded": fit_ddm4_accuracy_step,
         "fit-collapse-delta-kappa": fit_collapse_step,
         "simple-hierarchical-calibration": simple_hierarchical_calibration,
         "fit-all": fit_all,
         "figures": figures,
+        "figure-ddm4-change-response": lambda: print(plot_ddm3_vs_ddm4_change_response()),
         "all": all_steps,
     }
     dispatch[sys.argv[1]]()

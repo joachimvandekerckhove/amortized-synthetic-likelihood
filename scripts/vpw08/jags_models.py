@@ -127,8 +127,10 @@ def build_ddm3_ezmatched_model(*, include_ppc: bool = False) -> str:
     return "\n".join(lines)
 
 
-def build_ddm4_model(*, include_ppc: bool = False) -> str:
-    """EZ metaregression with shared starting bias and ddm4 synthetic likelihood."""
+def build_ddm4_model(
+    *, include_ppc: bool = False, change_response_bias: bool = True
+) -> str:
+    """Fit a shared starting point in physical-response (default) or accuracy coordinates."""
     lines = [
         "model {",
         *_metaregression_lines(),
@@ -138,11 +140,16 @@ def build_ddm4_model(*, include_ppc: bool = False) -> str:
         "        t0[cell] ~ dunif(0.15, 0.45)",
         "        v[cell] ~ dnorm(drift_pred[cond[cell]], drift_lambda) T(-1.999, 1.999)",
     ]
+    bias_arg = "w"
+    if change_response_bias:
+        # The emulator's upper bound is correct: change when A=1, no change when A=0.
+        lines.append("        w_correct[cell] <- A[cond[cell]] * w + (1 - A[cond[cell]]) * (1 - w)")
+        bias_arg = "w_correct[cell]"
     lines.extend(
         _sl_block(
             DDM4_SLUG,
             DDM4_N_SUMM,
-            "v[cell], a[cell], t0[cell], w",
+            f"v[cell], a[cell], t0[cell], {bias_arg}",
             "n_trials[cell]",
             include_ppc=include_ppc,
         )
